@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load filed %}
+{% block title %}Trash {{ document|record_no }}{% endblock %}
+{% block app_class %}app-sheet{% endblock %}
+
+{% block workspace %}
+{# Used when JavaScript is off; normally the pop-up in base.html is used. #}
+<section class="sheet-pane">
+  <form method="post" class="modal-card modal-confirm sheet-card">
+    {% csrf_token %}
+    <div class="modal-band"><span class="mono">{{ document|record_no }}</span></div>
+    <h2>Move “{{ document.title }}” to the trash?</h2>
+    <p class="muted">It leaves the list now. You can restore it from the trash for 30 days, then <code>{{ document.original_filename }}</code> is removed for good.</p>
+    <div class="modal-actions">
+      <a class="btn btn-quiet" href="{% url 'document_detail' document.pk %}">Keep it</a>
+      <button class="btn btn-danger btn-cut" type="submit">Move to trash</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

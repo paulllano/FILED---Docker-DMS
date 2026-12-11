@@ -1,0 +1,195 @@
+{% load static filed %}<!DOCTYPE html>
+<html lang="en" data-theme="day">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="view-transition" content="same-origin">
+  <title>{% block title %}Records{% endblock %} · FILED.</title>
+  <script>
+    /* Apply the saved theme before first paint (no flash), and flag that JS is on. */
+    (function () {
+      var root = document.documentElement;
+      root.classList.add("js");
+      try {
+        var forced = new URLSearchParams(location.search).get("theme");  // e.g. ?theme=night
+        if (forced === "day" || forced === "night") localStorage.setItem("filed-theme", forced);
+        var t = localStorage.getItem("filed-theme");
+        if (t === "day" || t === "night") root.dataset.theme = t;
+        /* Motion follows the device's "reduce motion" setting unless the user chose otherwise (Ctrl K → animations) */
+        var motion = localStorage.getItem("filed-motion");
+        var still = motion === "off" || (motion !== "on" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+        if (still) root.classList.add("still");
+        if (motion === "on") root.classList.add("motion-on");
+        if (still) window.addEventListener("pagereveal", function (e) { if (e.viewTransition) e.viewTransition.skipTransition(); });
+        if (!still && !sessionStorage.getItem("filed-intro")) root.classList.add("intro-pending");
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preload" href="{% static 'fonts/plex-sans-400.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'fonts/fraunces-var.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/mark.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/archive.css' %}">
+  <script src="{% static 'js/app.js' %}" defer></script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% include "partials/icons.html" %}
+
+  <!-- First visit of the session: a red slash opens the archive (skipped with reduced motion) -->
+  <div class="intro" data-intro aria-hidden="true">
+    <div class="intro-band intro-band-ink"></div>
+    <div class="intro-band intro-band-red"></div>
+    <p class="intro-word"><span class="intro-stamp">FILED<b>.</b></span><em>Records office · open</em></p>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="{% url 'records' %}" aria-label="FILED. — all records">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>
+      <span class="brand-name">FILED<b>.</b></span>
+      <span class="brand-sub">Records office</span>
+    </a>
+
+    <form class="search" action="{% url 'records' %}" method="get" role="search">
+      <svg class="i"><use href="#i-search"/></svg>
+      <input type="search" name="q" value="{{ query|default:'' }}" placeholder="Search titles, folders and the text inside files"
+             aria-label="Search records" autocomplete="off" data-live-filter data-shortcut-search>
+      {% if current_folder %}<input type="hidden" name="folder" value="{{ current_folder.id }}">{% endif %}
+      <kbd>/</kbd>
+    </form>
+
+    <div class="topbar-actions">
+      <button class="btn btn-quiet" type="button" data-palette-open title="Command palette">
+        <svg class="i"><use href="#i-command"/></svg><kbd>Ctrl K</kbd>
+      </button>
+      <button class="btn btn-quiet btn-square" type="button" data-theme-toggle aria-label="Switch between day and night" title="Day / night">
+        <svg class="i i-sun"><use href="#i-sun"/></svg><svg class="i i-moon"><use href="#i-moon"/></svg>
+      </button>
+      <a class="btn btn-ink btn-cut" href="{% url 'document_upload' %}{% if current_folder %}?folder={{ current_folder.id }}{% endif %}" data-file-picker>
+        <svg class="i"><use href="#i-upload"/></svg>File a document
+      </a>
+    </div>
+  </header>
+
+  <div class="app {% block app_class %}{% endblock %}">
+    {% with name=request.resolver_match.url_name %}
+    <aside class="sidebar" aria-label="Folders">
+      <p class="side-label">Records</p>
+      <nav class="folders">
+        <a class="folder {% if name in 'records document_list document_detail' and not current_folder %}is-active{% endif %}" href="{% url 'records' %}" style="--c: var(--ink)" data-folder-id="">
+          <span class="swatch"></span><span class="folder-name">All records</span><span class="count">{{ nav.summary.count|default:0 }}</span>
+        </a>
+        {% for f in nav.folders %}
+          <a class="folder {% if current_folder and current_folder.id == f.id %}is-active{% endif %}" href="{% url 'records' %}?folder={{ f.id }}"
+             style="--c: {{ f|folder_color }}; --i: {{ forloop.counter }}" data-folder-link data-folder-id="{{ f.id }}" data-folder-name="{{ f.name }}">
+            <span class="swatch"></span><span class="folder-name">{{ f.name }}</span><span class="count">{{ f.document_count }}</span>
+          </a>
+        {% endfor %}
+      </nav>
+
+      <p class="side-label side-label-gap">Office</p>
+      <nav class="folders">
+        <a class="side-link {% if name == 'activity' %}is-active{% endif %}" href="{% url 'activity' %}">
+          <svg class="i"><use href="#i-log"/></svg><span class="folder-name">Activity log</span>
+        </a>
+        <a class="side-link {% if name == 'trash' %}is-active{% endif %}" href="{% url 'trash' %}" data-trash-link>
+          <svg class="i"><use href="#i-trash"/></svg><span class="folder-name">Trash</span>
+          <span class="count" data-trash-count>{% if nav.summary.trash %}{{ nav.summary.trash }}{% endif %}</span>
+        </a>
+        <a class="side-link {% if name == 'category_list' %}is-active{% endif %}" href="{% url 'category_list' %}">
+          <svg class="i"><use href="#i-folder"/></svg><span class="folder-name">Manage folders</span>
+        </a>
+      </nav>
+
+      <div class="side-foot">
+        {% if nav.summary %}
+          <dl class="tally">
+            <div><dt>Records</dt><dd>{{ nav.summary.count }}</dd></div>
+            <div><dt>On file</dt><dd>{{ nav.summary.total_size|filesizeformat }}</dd></div>
+            <div><dt>This week</dt><dd>{{ nav.summary.this_week }}</dd></div>
+          </dl>
+        {% endif %}
+        <div class="status" data-health-url="{% url 'health' %}" title="Live connection between the web container and the database">
+          <span class="status-dot"></span><span data-status-text>{{ runtime.db_engine }} @ {{ runtime.db_host }}</span>
+        </div>
+        <div class="status {% if nav.queue.workers %}is-ok{% elif nav.queue %}is-down{% endif %}" data-worker-status title="The worker container that reads files and makes thumbnails">
+          <span class="status-dot"></span>
+          <span data-worker-text>{% if nav.queue.workers %}worker ×{{ nav.queue.workers|length }} · {% if nav.queue.queued or nav.queue.running %}{{ nav.queue.queued|add:nav.queue.running }} in queue{% else %}idle{% endif %}{% elif nav.queue %}worker offline{% if nav.queue.queued %} · {{ nav.queue.queued }} waiting{% endif %}{% else %}worker unknown{% endif %}</span>
+        </div>
+        <p class="container-id">served by <code>{{ runtime.hostname }}</code></p>
+      </div>
+    </aside>
+    {% endwith %}
+
+    {% block workspace %}{% endblock %}
+  </div>
+
+  <!-- Notifications (Django messages) -->
+  <div class="toasts" id="toasts" aria-live="polite">
+    {% for message in messages %}
+      <div class="toast toast-{{ message.level_tag }}" role="status">
+        <span>{{ message }}</span>
+        {% if message.extra_tags|slice:":8" == "restore:" %}
+          <form method="post" action="{% url 'document_restore' message.extra_tags|cut:'restore:' %}" class="toast-action">
+            {% csrf_token %}<button type="submit" class="toast-undo">Undo</button>
+          </form>
+        {% endif %}
+        <button class="toast-close" type="button" aria-label="Dismiss"><svg class="i"><use href="#i-x"/></svg></button>
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Confirmation (move to trash, remove for good, empty trash, remove folder) -->
+  <dialog class="modal" id="confirm-modal" aria-labelledby="confirm-title">
+    <form method="post" class="modal-card modal-confirm" data-confirm-form>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="" data-confirm-next>
+      <div class="modal-band"><span class="mono" data-confirm-ref></span></div>
+      <h2 id="confirm-title" data-confirm-title>Move this record to the trash?</h2>
+      <p class="muted" data-confirm-message></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-quiet" data-close>Keep it</button>
+        <button type="submit" class="btn btn-danger btn-cut" data-confirm-submit>Move to trash</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Quick look (Space) -->
+  <dialog class="modal modal-look" id="look-modal" aria-labelledby="look-title">
+    <div class="look">
+      <header class="look-head">
+        <span class="look-ref mono" data-look-ref></span>
+        <strong id="look-title" data-look-title></strong>
+        <a class="btn btn-quiet" href="#" data-look-download><svg class="i"><use href="#i-download"/></svg>Download</a>
+        <button type="button" class="btn btn-quiet btn-square" data-close aria-label="Close preview"><svg class="i"><use href="#i-x"/></svg></button>
+      </header>
+      <div class="look-body" data-look-body></div>
+    </div>
+  </dialog>
+
+  <!-- Command palette (Ctrl+K) -->
+  <dialog class="modal modal-palette" id="palette" aria-label="Command palette">
+    <div class="palette">
+      <div class="palette-input">
+        <svg class="i"><use href="#i-command"/></svg>
+        <input type="text" placeholder="Type a command or a record name…" aria-label="Command" data-palette-input autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <ul class="palette-list" role="listbox" data-palette-list></ul>
+    </div>
+  </dialog>
+
+  <!-- Drop anywhere to file -->
+  <div class="drop-overlay" data-drop-overlay hidden>
+    <div class="drop-inner">
+      <p class="drop-kicker mono">Incoming</p>
+      <p class="drop-title">Drop to file under <em data-drop-folder>All records</em></p>
+      <p class="mono">PDF · DOCX · XLSX · PPTX · TXT · CSV · PNG · JPG · ZIP, up to 10 MB each</p>
+    </div>
+  </div>
+  <section class="queue" data-queue hidden aria-live="polite">
+    <header class="queue-head"><strong data-queue-title>Filing…</strong></header>
+    <ul class="queue-list" data-queue-list></ul>
+  </section>
+  <input type="file" multiple hidden data-file-input accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.gif,.zip">
+  <form hidden data-csrf>{% csrf_token %}</form>
+</body>
+</html>

@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FILED. — Dockerized Document Management System</title>
+<style>
+@font-face { font-family: "Fraunces"; src: url("../../static/fonts/fraunces-var.woff2") format("woff2"); font-weight: 300 900; }
+@font-face { font-family: "Fraunces"; src: url("../../static/fonts/fraunces-var-italic.woff2") format("woff2"); font-weight: 300 900; font-style: italic; }
+@font-face { font-family: "Plex Sans"; src: url("../../static/fonts/plex-sans-400.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "Plex Sans"; src: url("../../static/fonts/plex-sans-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "Plex Sans"; src: url("../../static/fonts/plex-sans-500.woff2") format("woff2"); font-weight: 500; }
+@font-face { font-family: "Plex Sans"; src: url("../../static/fonts/plex-sans-600.woff2") format("woff2"); font-weight: 600 700; }
+@font-face { font-family: "Plex Mono"; src: url("../../static/fonts/plex-mono-400.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "Plex Mono"; src: url("../../static/fonts/plex-mono-500.woff2") format("woff2"); font-weight: 500 700; }
+
+:root { --paper: #F4F1EA; --ink: #1A1A1A; --ink-2: #4a4640; --ink-3: #807a70; --rule: #ddd6c8; --red: #C2410C; --wash: #f8e2d6; --ok: #3f6b4a; }
+@page {
+  size: A4; margin: 20mm 18mm 20mm;
+  @bottom-left { content: "FILED. · IT 120 Final Project · Barbin, Llano, Velasco"; font-family: "Plex Mono"; font-size: 7.5pt; color: #807a70; }
+  @bottom-right { content: counter(page); font-family: "Plex Mono"; font-size: 8pt; color: #C2410C; }
+}
+@page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font-family: "Plex Sans", sans-serif; font-size: 9.6pt; line-height: 1.55; color: var(--ink); }
+p { margin: 0 0 7pt; }
+strong { font-weight: 600; }
+em { font-style: italic; }
+a { color: var(--red); text-decoration: none; }
+code { font-family: "Plex Mono", monospace; font-size: 8.6pt; background: var(--paper); padding: 0 3px; border-radius: 2px; }
+ul, ol { margin: 0 0 8pt; padding-left: 16pt; }
+li { margin-bottom: 2pt; }
+
+/* Cover */
+.cover { page: cover; position: relative; height: 297mm; overflow: hidden; background: var(--paper); padding: 26mm 22mm; break-after: page; }
+.cover .band { position: absolute; left: -20mm; right: -20mm; height: 52mm; top: 112mm; background: var(--red); transform: rotate(-7deg); }
+.cover .band.ink { background: var(--ink); height: 38mm; top: 119mm; transform: rotate(-4deg); }
+.cover .kicker { font-family: "Plex Mono"; font-size: 9pt; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2); }
+.cover .mark { width: 22mm; height: 22mm; transform: rotate(-4deg); margin-bottom: 10mm; }
+.cover .word { position: absolute; z-index: 2; left: 0; right: 0; top: 120mm; text-align: center; color: #fbf9f4; transform: rotate(-4deg); }
+.cover .word b { display: block; font-family: "Fraunces"; font-style: italic; font-weight: 900; font-size: 80pt; line-height: .9; letter-spacing: -.01em; }
+.cover .word b i { color: #E2572A; font-style: inherit; }
+.cover .word span { font-family: "Plex Mono"; font-size: 10pt; letter-spacing: .22em; text-transform: uppercase; }
+.cover .title { position: absolute; left: 22mm; right: 22mm; top: 190mm; }
+.cover h1 { font-family: "Fraunces"; font-size: 25pt; font-weight: 600; line-height: 1.1; letter-spacing: -.01em; margin: 0 0 6pt; }
+.cover .sub { font-size: 11pt; color: var(--ink-2); }
+.cover .meta { position: absolute; left: 22mm; right: 22mm; bottom: 22mm; display: grid; grid-template-columns: 1.2fr 1fr; gap: 10mm; font-size: 9pt; border-top: 1.5pt solid var(--ink); padding-top: 5mm; }
+.cover .meta h4 { margin: 0 0 3pt; font-family: "Plex Mono"; font-size: 7.5pt; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: var(--red); }
+.cover .meta p { margin: 0 0 2pt; }
+.cover .stamp { position: absolute; top: 28mm; right: 22mm; padding: 5pt 12pt 4pt; text-align: center; font-family: "Plex Mono"; font-size: 9pt; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: var(--red); border: 2pt solid var(--red); outline: 1pt solid var(--red); outline-offset: 2pt; transform: rotate(-8deg); }
+
+/* Contents */
+.toc { break-after: page; }
+.toc ol { list-style: none; padding: 0; margin: 14pt 0 0; }
+.toc li { display: flex; gap: 10pt; align-items: baseline; padding: 6pt 0; border-bottom: 1px solid var(--rule); font-size: 10.5pt; }
+.toc li span:first-child { font-family: "Plex Mono"; color: var(--red); width: 22pt; }
+.toc li small { margin-left: auto; font-family: "Plex Mono"; color: var(--ink-3); font-size: 8pt; }
+.toc li.sub { padding: 3pt 0 3pt 32pt; font-size: 9pt; color: var(--ink-2); border-bottom: 0; }
+
+/* Headings */
+.chapter { break-before: page; }
+.chapter-head { display: flex; align-items: center; gap: 10pt; margin: 0 0 14pt; padding-bottom: 8pt; border-bottom: 1.5pt solid var(--ink); }
+.chapter-no { font-family: "Plex Mono"; font-size: 10pt; font-weight: 500; color: #fff; background: var(--red); padding: 2pt 10pt; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+h1.ch { font-family: "Fraunces"; font-size: 23pt; font-weight: 600; letter-spacing: -.01em; line-height: 1.1; margin: 0; }
+h2 { font-family: "Fraunces"; font-size: 14pt; font-weight: 600; margin: 16pt 0 6pt; break-after: avoid; }
+h3 { font-size: 10.5pt; font-weight: 600; margin: 12pt 0 4pt; break-after: avoid; }
+h2 .n, h3 .n { font-family: "Plex Mono"; font-size: .7em; color: var(--red); margin-right: 6pt; font-weight: 500; }
+.label { display: inline-block; position: relative; margin: 6pt 0 8pt 6pt; padding: 2pt 10pt 1pt 8pt; font-family: "Plex Mono"; font-size: 7.5pt; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: var(--paper); background: var(--ink); clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%); }
+.lead { font-size: 10.5pt; color: var(--ink-2); }
+.required { border: 1.5pt solid var(--red); background: var(--wash); padding: 7pt 10pt; margin: 0 0 12pt; font-size: 9pt; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 4pt 0 12pt; font-size: 8.8pt; break-inside: auto; }
+th { text-align: left; font-family: "Plex Mono"; font-size: 7.3pt; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); border-bottom: 1.2pt solid var(--ink); padding: 4pt 6pt; }
+td { border-bottom: 1px solid var(--rule); padding: 4.5pt 6pt; vertical-align: top; }
+tr { break-inside: avoid; }
+td.pass { font-family: "Plex Mono"; font-weight: 500; color: var(--ok); }
+td code { font-size: 8pt; }
+
+/* Code + terminal */
+pre { font-family: "Plex Mono", monospace; font-size: 7.6pt; line-height: 1.45; white-space: pre-wrap; word-break: break-word; margin: 4pt 0 10pt; }
+pre.code { background: var(--paper); border-left: 3pt solid var(--red); padding: 7pt 9pt; }
+pre.term { background: #161513; color: #e9e4da; padding: 8pt 10pt; border-radius: 3pt; break-inside: avoid; }
+pre.term .ps { color: #f08a5d; }
+.file { font-family: "Plex Mono"; font-size: 7.5pt; letter-spacing: .08em; color: var(--ink-3); margin: 8pt 0 -2pt; text-transform: uppercase; }
+.small-code pre { font-size: 7pt; }
+
+/* Figures */
+figure { margin: 6pt 0 12pt; break-inside: avoid; }
+figure img { display: block; width: 100%; border: 1px solid var(--rule); }
+figure svg { display: block; width: 100%; height: auto; }
+figcaption { margin-top: 4pt; font-family: "Plex Mono"; font-size: 7.6pt; color: var(--ink-3); }
+figcaption b { color: var(--red); font-weight: 500; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+.note { font-size: 8.4pt; color: var(--ink-2); border-left: 2pt solid var(--rule); padding-left: 8pt; }
+.keep { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ================================================================ COVER -->
+<section class="cover">
+  <svg class="mark" viewBox="0 0 32 32"><path d="M2 2h21l7 7v21H2z" fill="#1A1A1A"/><path d="M8 8h13v4h-8.5v3.5H19v4h-6.5V25H8z" fill="#F4F1EA"/><path d="M20 20.5h4.5V25H20z" fill="#C2410C"/></svg>
+  <p class="kicker">IT 120 — Integrative Programming and Technologies 2<br>Final Project · 1st Semester, 2026–2027</p>
+  <div class="stamp">Project<br>documentation</div>
+  <div class="band"></div><div class="band ink"></div>
+  <div class="word"><b>FILED<i>.</i></b><span>Records office · open</span></div>
+  <div class="title">
+    <h1>Dockerized Application: Containerization and Deployment of a Document Management System</h1>
+    <p class="sub">A Django and PostgreSQL web system packaged as three Docker Compose services, built around the Repository and Observer design patterns.</p>
+  </div>
+  <div class="meta">
+    <div>
+      <h4>Group members</h4>
+      <p><strong>Marriane B. Barbin</strong> — Backend</p>
+      <p><strong>Paul Matthew F. Llano</strong> — Frontend</p>
+      <p><strong>Jurls Earl Miguel B. Velasco</strong> — Docker &amp; PostgreSQL implementation</p>
+    </div>
+    <div>
+      <h4>Submitted to</h4>
+      <p><strong>Mr. Joshua Tubo</strong></p>
+      <p>Instructor, IT 120 — Integrative Programming and Technologies 2</p>
+      <p>Caraga State University · December 2026</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ CONTENTS -->
+<section class="toc">
+  <div class="chapter-head"><span class="chapter-no">00</span><h1 class="ch">Contents</h1></div>
+  <ol>
+    <li><span>01</span>Introduction</li>
+    <li><span>02</span>System Overview</li>
+    <li><span>03</span>Technologies Used</li>
+    <li><span>04</span>System Architecture</li>
+    <li><span>05</span>Software Design Pattern Implementation <small>required section</small></li>
+    <li class="sub">5.1 Selected pattern · 5.2 Purpose · 5.3 Reason · 5.4 Implementation · 5.5 Code · 5.6 Diagram · 5.7 Benefits and limitations · 5.8 Supporting pattern: Observer</li>
+    <li><span>06</span>Docker Implementation</li>
+    <li class="sub">Containerization · Docker architecture · Dockerfile · Compose · ports · environment variables · volumes · lifecycle</li>
+    <li><span>07</span>Testing Results</li>
+    <li><span>08</span>Advantages and Limitations of Docker</li>
+    <li><span>09</span>Conclusion</li>
+    <li><span>10</span>References and Appendix</li>
+  </ol>
+</section>
+
+<!-- ================================================================ 1 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="chapter-no">01</span><h1 class="ch">Introduction</h1></div>
+  <h2>Background</h2>
+  <p>Offices in a university handle large numbers of documents: reports, memos, contracts, forms and receipts. When these live as loose files on personal computers or shared folders, they are hard to find, easy to overwrite, and impossible to audit. A <strong>Document Management System (DMS)</strong> gives every document a record, a place, and a history.</p>
+  <p>This project builds such a system, <strong>FILED.</strong>, and focuses on the main goal of the course project: showing how <strong>Docker</strong> packages an application and its supporting services into a consistent, portable and manageable environment. We chose <strong>Option 2 (develop a new system)</strong> and the suggested <em>Document Management System</em> topic.</p>
+  <h2>Problem</h2>
+  <ul>
+    <li>Documents are scattered, duplicated and difficult to search, especially by their contents.</li>
+    <li>Replacing a file usually destroys the earlier version, and deleting is permanent.</li>
+    <li>Setting up the same system on every group member's laptop (Python, PostgreSQL, libraries) is slow and error-prone.</li>
+  </ul>
+  <h2>Objectives</h2>
+  <ol>
+    <li>Develop a functional web-based DMS for uploading, organizing, searching and retrieving documents, with create, view, update and delete operations.</li>
+    <li>Implement an appropriate software design pattern, the <strong>Repository pattern</strong>, visibly in the source code, supported by the <strong>Observer pattern</strong>.</li>
+    <li>Containerize the system with a Dockerfile and run it as a multi-container application with Docker Compose: web application, PostgreSQL database and a background worker.</li>
+    <li>Configure port mapping, environment variables and volumes, and demonstrate the full container lifecycle.</li>
+  </ol>
+  <h2>Scope and limitations</h2>
+  <p><strong>In scope:</strong> filing documents (PDF, Word, Excel, PowerPoint, text, CSV, images, ZIP up to 10 MB), folders, full-text search inside documents, previews and thumbnails, version history, trash with restore, duplicate detection, an activity log, and the Docker setup described in Chapter 6.</p>
+  <p><strong>Limitations:</strong> there are no user accounts or per-user permissions (all visitors share one archive, apart from the Django admin); scanned images are not run through OCR, so only their titles and descriptions are searchable; and the Compose setup runs on a single host.</p>
+</section>
+
+<!-- ================================================================ 2 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="chapter-no">02</span><h1 class="ch">System Overview</h1></div>
+  <p class="lead">FILED. is laid out like a records office. Every document receives a record number such as <code>FL-0006</code>, is kept in a folder, and keeps its full history. The intended users are office staff, faculty and student assistants who need to file and retrieve documents quickly.</p>
+  <figure><img src="../../screenshots/19-app-records.png" alt=""><figcaption><b>Figure 1.</b> The records page: folders on the left, the record list in the middle and an overview of the archive on the right. The sidebar shows the live database and worker status.</figcaption></figure>
+  <h2>Main features</h2>
+  <table>
+    <tr><th style="width:27%">Feature</th><th>Description</th></tr>
+    <tr><td><strong>File documents</strong></td><td>Drag files anywhere onto the page (several at once, each with a progress bar) or use the upload form. File type and size are validated.</td></tr>
+    <tr><td><strong>Organize</strong></td><td>Folders (Reports, Memos, Contracts, Forms, Receipts by default) can be added and removed. Records can be sorted by number, title, size or search relevance.</td></tr>
+    <tr><td><strong>Search inside files</strong></td><td>The worker extracts the text of PDF, Word, Excel, PowerPoint, TXT and CSV files. Search uses PostgreSQL full-text search, ranks the results and highlights the matching passage.</td></tr>
+    <tr><td><strong>Preview</strong></td><td>Thumbnails of the first PDF page and of images; a quick-look preview with the Space key; downloads keep the original file name.</td></tr>
+    <tr><td><strong>Update with versions</strong></td><td>Editing details or replacing the file keeps the previous file as an earlier version, which can be downloaded or restored.</td></tr>
+    <tr><td><strong>Delete safely</strong></td><td>Deleting moves a record to the trash, with an Undo button. Records can be restored for 30 days, after which the worker removes them permanently.</td></tr>
+    <tr><td><strong>Duplicate detection</strong></td><td>Each file's SHA-256 fingerprint is stored. Uploading the exact same file again shows "Already on file as FL-xxxx".</td></tr>
+    <tr><td><strong>Activity log</strong></td><td>Every change (filed, edited, replaced, trashed, restored, read by the worker) is recorded with who did it.</td></tr>
+    <tr><td><strong>Interface</strong></td><td>Paper-and-ink design with day and night themes, keyboard shortcuts, a command palette (Ctrl K) and purposeful animations that respect the device's reduced-motion setting.</td></tr>
+  </table>
+  <div class="two">
+    <figure><img src="../../screenshots/20-app-record.png" alt=""><figcaption><b>Figure 2.</b> A record open in the right pane: PDF thumbnail, stamp, details, history and activity tabs.</figcaption></figure>
+    <figure><img src="../../screenshots/21-app-search.png" alt=""><figcaption><b>Figure 3.</b> Searching for "late delivery penalty" finds a Word contract by the text inside it.</figcaption></figure>
+    <figure><img src="../../screenshots/24-app-trash.png" alt=""><figcaption><b>Figure 4.</b> The trash, with days left before permanent removal.</figcaption></figure>
+    <figure><img src="../../screenshots/25-app-activity.png" alt=""><figcaption><b>Figure 5.</b> The activity log, written by an observer (Section 5.8).</figcaption></figure>
+  </div>
+  <p class="note">The screenshots in this document were taken from the running Docker deployment, filled with sample documents for demonstration.</p>
+</section>
+
+<!-- ================================================================ 3 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="chapter-no">03</span><h1 class="ch">Technologies Used</h1></div>
+  <table>
+    <tr><th style="width:24%">Layer</th><th style="width:30%">Technology</th><th>Role in the system</th></tr>
+    <tr><td>Language and framework</td><td>Python 3.12, Django 5.2</td><td>Web application: URL routing, views, templates, forms and the ORM</td></tr>
+    <tr><td>Database</td><td>PostgreSQL 16 (<code>postgres:16-alpine</code>)</td><td>Records, versions, activity log and the worker's job queue; full-text search</td></tr>
+    <tr><td>Application server</td><td>Gunicorn, WhiteNoise</td><td>Serves Django inside the container (3 workers); WhiteNoise serves the CSS, JavaScript and fonts</td></tr>
+    <tr><td>Database driver</td><td>psycopg 3</td><td>Connects Django to PostgreSQL</td></tr>
+    <tr><td>File processing</td><td>pypdf, pypdfium2, Pillow, Python <code>zipfile</code></td><td>PDF text and page count, PDF thumbnails, image thumbnails, Office text extraction</td></tr>
+    <tr><td>Containerization</td><td>Docker Engine 29, Docker Compose v5</td><td>Image build, three services, network, volumes, healthchecks</td></tr>
+    <tr><td>Front end</td><td>Django templates, CSS, vanilla JavaScript</td><td>No build step and no external CDN; fonts (Fraunces, IBM Plex) are bundled under the SIL Open Font License</td></tr>
+    <tr><td>Testing</td><td>Django test framework</td><td>35 unit and integration tests, run inside the container</td></tr>
+    <tr><td>Version control</td><td>Git and GitHub</td><td>Source code, Dockerfile, Compose file, README and documentation</td></tr>
+  </table>
+</section>
+
+<!-- ================================================================ 4 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="chapter-no">04</span><h1 class="ch">System Architecture</h1></div>
+  <p class="lead">The brief's recommended flow is <strong>web browser → web application container → database container</strong>. FILED. follows it and adds a third service, a background worker, that shares the same image as the web application.</p>
+  <figure>
+    <svg viewBox="0 0 680 320" font-family="Plex Sans" font-size="11">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1A1A1A"/></marker>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#C2410C"/></marker></defs>
+      <rect x="165" y="14" width="505" height="296" rx="6" fill="#faf8f3" stroke="#807a70" stroke-dasharray="5 4"/>
+      <text x="180" y="32" font-family="Plex Mono" font-size="9" fill="#807a70" letter-spacing="1.5">DOCKER COMPOSE · NETWORK "backend" (bridge)</text>
+      <rect x="12" y="122" width="110" height="64" fill="#fff" stroke="#1A1A1A" stroke-width="1.5"/>
+      <text x="67" y="150" text-anchor="middle" font-weight="600">Web browser</text>
+      <text x="67" y="167" text-anchor="middle" font-family="Plex Mono" font-size="9" fill="#4a4640">localhost:8000</text>
+      <path d="M122 150 L198 92" stroke="#C2410C" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+      <rect x="126" y="104" width="64" height="16" fill="#C2410C"/><text x="158" y="116" text-anchor="middle" font-family="Plex Mono" font-size="9" fill="#fff">8000:8000</text>
+      <rect x="200" y="50" width="190" height="78" fill="#1A1A1A"/>
+      <text x="214" y="72" font-family="Plex Mono" font-size="9" fill="#f08a5d" letter-spacing="1">WEB · docman_web</text>
+      <text x="214" y="92" font-weight="600" fill="#fbf9f4" font-size="12">Django + Gunicorn :8000</text>
+      <text x="214" y="110" fill="#d8d2c6" font-size="9.5">pages, uploads, queues jobs</text>
+      <rect x="200" y="210" width="190" height="78" fill="#1A1A1A"/>
+      <text x="214" y="232" font-family="Plex Mono" font-size="9" fill="#f08a5d" letter-spacing="1">WORKER · docman-worker-1…n</text>
+      <text x="214" y="252" font-weight="600" fill="#fbf9f4" font-size="12">python manage.py run_worker</text>
+      <text x="214" y="270" fill="#d8d2c6" font-size="9.5">text extraction, thumbnails</text>
+      <rect x="480" y="128" width="175" height="78" fill="#fff" stroke="#1A1A1A" stroke-width="1.5"/>
+      <text x="494" y="150" font-family="Plex Mono" font-size="9" fill="#C2410C" letter-spacing="1">DB · docman_db</text>
+      <text x="494" y="170" font-weight="600" font-size="12">PostgreSQL 16 :5432</text>
+      <text x="494" y="188" fill="#4a4640" font-size="9.5">records, versions, jobs</text>
+      <path d="M390 92 L478 152" stroke="#1A1A1A" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+      <path d="M390 250 L478 186" stroke="#1A1A1A" stroke-width="1.5" fill="none" marker-end="url(#ar)"/>
+      <text x="436" y="112" font-family="Plex Mono" font-size="9" fill="#4a4640">db:5432</text>
+      <text x="436" y="240" font-family="Plex Mono" font-size="9" fill="#4a4640">db:5432</text>
+      <g transform="translate(250 146)"><ellipse cx="45" cy="6" rx="45" ry="6" fill="#f8e2d6" stroke="#C2410C"/><path d="M0 6 V36 A45 6 0 0 0 90 36 V6" fill="#f8e2d6" stroke="#C2410C"/><text x="45" y="28" text-anchor="middle" font-family="Plex Mono" font-size="9" fill="#C2410C">media_data</text></g>
+      <path d="M295 128 V146 M295 188 V210" stroke="#C2410C" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <g transform="translate(522 232)"><ellipse cx="45" cy="6" rx="45" ry="6" fill="#f8e2d6" stroke="#C2410C"/><path d="M0 6 V36 A45 6 0 0 0 90 36 V6" fill="#f8e2d6" stroke="#C2410C"/><text x="45" y="28" text-anchor="middle" font-family="Plex Mono" font-size="9" fill="#C2410C">postgres_data</text></g>
+      <path d="M567 206 V232" stroke="#C2410C" stroke-width="1.5" stroke-dasharray="3 3"/>
+    </svg>
+    <figcaption><b>Figure 6.</b> Deployment architecture. Only the web container publishes a port. Web and worker reach PostgreSQL by its service name <code>db</code> over the private network and share the <code>media_data</code> volume.</figcaption>
+  </figure>
+  <table>
+    <tr><th>Service</th><th>Container</th><th>Image</th><th>Port</th><th>Volume</th><th>Purpose</th></tr>
+    <tr><td><code>db</code></td><td>docman_db</td><td>postgres:16-alpine</td><td>internal only</td><td>postgres_data</td><td>Database and job queue</td></tr>
+    <tr><td><code>web</code></td><td>docman_web</td><td>docman-web (Dockerfile)</td><td>8000 → 8000</td><td>media_data</td><td>Django application</td></tr>
+    <tr><td><code>worker</code></td><td>docman-worker-1</td><td>docman-web (same image)</td><td>none</td><td>media_data</td><td>Background processing</td></tr>
+  </table>
+  <h2>How a request flows</h2>
+  <ol>
+    <li>The browser sends the upload to <code>localhost:8000</code>. Docker forwards host port 8000 to port 8000 inside <code>docman_web</code>.</li>
+    <li>Django validates the file, saves it to <code>/app/media</code> (the <code>media_data</code> volume) and writes the record to PostgreSQL at <code>db:5432</code>.</li>
+    <li>An observer queues a job in a PostgreSQL table. The worker container claims the job with <code>SELECT … FOR UPDATE SKIP LOCKED</code>, reads the same file from the shared volume, extracts its text, renders a thumbnail and saves the results.</li>
+    <li>The page shows a <em>Processing</em> stamp and updates itself when the worker finishes.</li>
+  </ol>
+  <p>Start order is enforced by healthchecks: <code>db</code> must pass <code>pg_isready</code>; then <code>web</code> starts, applies migrations and must answer <code>/health/</code>; only then does <code>worker</code> start. Because the queue lives in PostgreSQL, the worker can be stopped without breaking the website (uploads wait in the queue), and scaled with <code>docker compose up -d --scale worker=3</code> without any job running twice.</p>
+</section>
+
+<!-- ================================================================ 5 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="chapter-no">05</span><h1 class="ch">Software Design Pattern Implementation</h1></div>
+  <p class="required">This chapter is the dedicated section required by the project brief (Section IV-B). Sections 5.1 to 5.7 cover the seven required points for the main pattern, the <strong>Repository pattern</strong>. Section 5.8 covers the supporting <strong>Observer pattern</strong> in the same order.</p>
+
+  <h2><span class="n">5.1</span>Selected Design Pattern</h2>
+  <p>The <strong>Repository pattern</strong>, combined with a service layer that receives its repositories through <strong>dependency injection</strong>.</p>
+
+  <h2><span class="n">5.2</span>Purpose</h2>
+  <p>The Repository pattern separates <strong>data-access operations</strong> from <strong>business logic</strong>. A repository behaves like a collection of domain objects, with operations such as <code>get_by_id</code>, <code>search</code>, <code>add</code>, <code>trash</code> and <code>restore</code>, and hides <em>how</em> and <em>where</em> the data is stored: SQL queries, the Django ORM, PostgreSQL full-text search, the database container and the files on the <code>media_data</code> volume. As a result:</p>
+  <ul>
+    <li>every database query in the system lives in one file, <code>documents/repositories.py</code>;</li>
+    <li>business rules (allowed file types, size limit, duplicate detection, "only trashed records can be purged", the 30-day trash limit) live in <code>documents/services.py</code> and contain no database code;</li>
+    <li>views only translate HTTP requests into service calls.</li>
+  </ul>
+
+  <h2><span class="n">5.3</span>Reason for Selection</h2>
+  <p>A document management system is mostly data-access work: storing records and files, keeping old versions, searching, filtering, trashing and restoring. The brief itself lists the Repository pattern for "managing database operations" in record-keeping systems.</p>
+  <table>
+    <tr><th style="width:40%">System characteristic</th><th>Why the Repository pattern helps</th></tr>
+    <tr><td>Each record has several stores: a database row, the current file, earlier version files and a thumbnail</td><td>The repository keeps them consistent in one place. <code>replace_file()</code> archives the old file as a version before saving the new one; <code>purge()</code> removes the row and every file. No caller can forget one part.</td></tr>
+    <tr><td>Search must look inside documents and rank results</td><td>PostgreSQL full-text search is a second implementation of the same <code>search()</code> method. The rest of the system does not know it exists.</td></tr>
+    <tr><td>The image runs on PostgreSQL in Compose, and on SQLite when run alone</td><td>A small factory chooses the right repository; services do not change.</td></tr>
+    <tr><td>Rules must be tested reliably</td><td>Services are tested with in-memory repositories, with no database container.</td></tr>
+  </table>
+  <p>We also considered MVC (already provided by Django, so it would show little of our own design) and Factory/Singleton (useful as helpers, and used in small ways, but they do not address the main problem of managing stored records and files).</p>
+
+  <h2><span class="n">5.4</span>Implementation</h2>
+  <table>
+    <tr><th>Layer</th><th>File</th><th>Responsibility</th><th>Talks to</th></tr>
+    <tr><td>Presentation</td><td><code>views.py</code></td><td>Read the request, call a service, render a page or return JSON</td><td>Services only</td></tr>
+    <tr><td>Business logic</td><td><code>services.py</code></td><td>Validate, detect duplicates, decide versions, trash rules, publish events</td><td>Repository interfaces only</td></tr>
+    <tr><td>Data access</td><td><code>repositories.py</code></td><td>Five interfaces and their Django / PostgreSQL implementations</td><td>Django ORM → PostgreSQL; storage → volume</td></tr>
+    <tr><td>Test data access</td><td><code>tests.py</code></td><td>In-memory implementations of every interface</td><td>Python dictionaries</td></tr>
+  </table>
+  <p>The five interfaces are <code>DocumentRepository</code> (records, files, versions, thumbnails, trash), <code>CategoryRepository</code> (folders), <code>ActivityRepository</code> (activity log), <code>JobRepository</code> (worker queue) and <code>WorkerRepository</code> (worker heartbeats). Uploading a file flows as follows:</p>
+  <ol>
+    <li>The <code>document_upload</code> view validates the form and calls <code>DocumentService().upload_document(…)</code>.</li>
+    <li>The service checks the extension and size, computes the SHA-256 checksum and asks <code>documents.find_by_checksum()</code> whether it is already on file. It looks up the folder through <code>CategoryRepository</code>, builds a <code>Document</code> and calls <code>documents.add()</code>.</li>
+    <li><code>DjangoDocumentRepository.add()</code> saves the row to PostgreSQL and the file to the volume.</li>
+    <li>The service publishes a <code>document.filed</code> event (Section 5.8) and the view responds.</li>
+  </ol>
+  <p>The separation can be checked with a search: no view and no service contains <code>.objects.</code>; every ORM query is in <code>repositories.py</code>.</p>
+
+  <h2><span class="n">5.5</span>Code Implementation</h2>
+  <h3>a. The repository interface (abstraction)</h3>
+  <p><code>ABC</code> and <code>@abstractmethod</code> make Python refuse to create a repository that does not implement every operation.</p>
+<pre class="code">class DocumentRepository(ABC):
+    """Contract for any component that can store and retrieve documents."""
+
+    @abstractmethod
+    def get_by_id(self, document_id: int, include_trashed: bool = False) -&gt; Document | None: ...
+    @abstractmethod
+    def search(self, query: str = "", category_id: int | None = None, sort: str = "newest") -&gt; list[Document]: ...
+    @abstractmethod
+    def find_by_checksum(self, checksum: str, exclude_id: int | None = None) -&gt; Document | None: ...
+    @abstractmethod
+    def add(self, document: Document) -&gt; Document: ...
+    @abstractmethod
+    def replace_file(self, document: Document, new_file: File) -&gt; Document:
+        """Keep the current file as a version, then store the new one."""
+    @abstractmethod
+    def trash(self, document: Document) -&gt; Document: ...
+    @abstractmethod
+    def restore(self, document: Document) -&gt; Document: ...
+    @abstractmethod
+    def purge(self, document: Document) -&gt; None:
+        """Delete the record, its file, its thumbnail and every old version file."""
+    # ... plus versions(), restore_version(), stats(), recent(), trashed(), attach_thumbnail()</pre>
+
+  <h3>b. The concrete repository: Django ORM, PostgreSQL and file storage</h3>
+<pre class="code">class DjangoDocumentRepository(DocumentRepository):
+    @transaction.atomic
+    def replace_file(self, document, new_file):
+        current = Document.objects.get(pk=document.pk)    # the file as stored
+        ...
+        self._archive_current_file(snapshot)              # old file becomes "version N"
+        self._drop_thumbnail(document)
+        document.file = new_file
+        document.version = current.version + 1
+        document.save()
+        return document
+
+    def trash(self, document):
+        document.deleted_at = timezone.now()              # soft delete: nothing removed yet
+        document.save(update_fields=["deleted_at"])
+        return document
+
+    def purge(self, document):
+        storage = document.file.storage
+        names = [document.file.name, document.thumbnail.name if document.thumbnail else ""]
+        names += [v.file.name for v in document.versions.all()]
+        document.delete()                                 # versions and jobs go with it (CASCADE)
+        for name in filter(None, names):
+            storage.delete(name)                          # remove every file from the volume</pre>
+
+  <h3>c. A second implementation of search, chosen by a factory</h3>
+<pre class="code">class PostgresDocumentRepository(DjangoDocumentRepository):
+    """Same interface, smarter search: full-text search over the title, description,
+    file name and the text the worker extracted from inside the file."""
+
+    def search(self, query="", category_id=None, sort="newest"):
+        if not query:
+            return super().search(query, category_id, sort)
+        vector = (SearchVector("title", weight="A", config="english")
+                  + SearchVector("original_filename", weight="A", config="english")
+                  + SearchVector("description", weight="B", config="english")
+                  + SearchVector("extracted_text", weight="C", config="english"))
+        ts_query = SearchQuery(query, search_type="websearch", config="english")
+        qs = (self._active()
+              .annotate(search=vector, rank=SearchRank(vector, ts_query))
+              .filter(Q(search=ts_query) | self._text_filter(query)) ...)
+
+def document_repository() -&gt; DocumentRepository:
+    """Factory: full-text search on PostgreSQL, plain matching elsewhere (SQLite fallback)."""
+    if connection.vendor == "postgresql":
+        return PostgresDocumentRepository()
+    return DjangoDocumentRepository()</pre>
+
+  <h3>d. The service depends on interfaces, not on the database</h3>
+<pre class="code">class DocumentService:
+    def __init__(self, documents=None, categories=None, bus=None, activity=None):
+        # Dependency injection: production uses the Django repositories and the
+        # real event bus; tests pass in-memory repositories and their own bus.
+        self.documents = documents or document_repository()
+        self.categories = categories or DjangoCategoryRepository()
+        self.bus = bus or get_event_bus()
+        self.activity = activity or DjangoActivityRepository()
+
+    def upload_document(self, *, title, uploaded_file, description="", category_id=None, allow_duplicate=False):
+        self._validate_file(uploaded_file)                        # rule: type and size
+        checksum = file_checksum(uploaded_file)
+        existing = self.documents.find_by_checksum(checksum)      # via DocumentRepository
+        if existing and not allow_duplicate:
+            raise DuplicateError(existing)                        # rule: no accidental duplicates
+        document = Document(title=title.strip(), description=description.strip(),
+                            category=self._resolve_category(category_id),   # via CategoryRepository
+                            file=uploaded_file, checksum=checksum, status=Document.Status.QUEUED)
+        self._apply_file_metadata(document, uploaded_file)
+        self.documents.add(document)                              # via DocumentRepository
+        self._publish(events.DOCUMENT_FILED, document, f"Filed {document.original_filename}")
+        return document</pre>
+
+  <h3>e. The view only calls the service</h3>
+<pre class="code">def document_delete(request, pk: int):
+    service = DocumentService()
+    document = _get_document_or_404(service, pk)
+    if request.method == "POST":
+        service.delete_document(pk)
+        messages.success(request, f"Moved {document.ref} “{document.title}” to the trash.",
+                         extra_tags=f"restore:{pk}")          # the notification shows an Undo button
+        return redirect(_safe_next(request, reverse("records")))</pre>
+
+  <h3>f. Proof of decoupling: the same service on an in-memory repository</h3>
+<pre class="code">class InMemoryDocumentRepository(DocumentRepository):
+    def __init__(self):
+        self._items: dict[int, Document] = {}
+    def find_by_checksum(self, checksum, exclude_id=None):
+        return next((d for d in self._items.values() if d.checksum == checksum and d.pk != exclude_id), None)
+    ...
+
+class DocumentServiceTests(SimpleTestCase):          # SimpleTestCase: database access is forbidden
+    def test_duplicate_file_is_detected_and_can_be_overridden(self):
+        first = self.service.upload_document(title="Original", uploaded_file=make_file("a.pdf"))
+        with self.assertRaises(DuplicateError) as caught:
+            self.service.upload_document(title="Same bytes", uploaded_file=make_file("b.pdf"))
+        self.assertEqual(caught.exception.existing.pk, first.pk)</pre>
+  <p>Django's <code>SimpleTestCase</code> raises an error if any database query is attempted, so these passing tests show that the business logic does not depend on the database.</p>
+
+  <h2><span class="n">5.6</span>Architecture Diagram</h2>
+  <figure>
+    <svg viewBox="0 0 680 400" font-family="Plex Sans" font-size="11">
+      <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1A1A1A"/></marker>
+            <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto"><path d="M0 0L12 6L0 12z" fill="#fff" stroke="#1A1A1A"/></marker></defs>
+      <rect x="160" y="10" width="360" height="52" fill="#fff" stroke="#1A1A1A" stroke-width="1.5"/>
+      <text x="174" y="28" font-family="Plex Mono" font-size="9" fill="#807a70" letter-spacing="1">PRESENTATION · views.py</text>
+      <text x="174" y="48" font-weight="600">records · document_upload · document_edit · document_delete</text>
+      <path d="M340 62 V86" stroke="#1A1A1A" stroke-width="1.5" marker-end="url(#a2)"/><text x="348" y="79" font-family="Plex Mono" font-size="9" fill="#4a4640">calls</text>
+      <rect x="190" y="88" width="300" height="62" fill="#1A1A1A"/>
+      <text x="204" y="106" font-family="Plex Mono" font-size="9" fill="#f08a5d" letter-spacing="1">BUSINESS LOGIC · services.py</text>
+      <text x="204" y="125" font-weight="600" fill="#fbf9f4">DocumentService · CategoryService · QueueService</text>
+      <text x="204" y="141" fill="#d8d2c6" font-size="9.5">validation, duplicates, versions, trash rules</text>
+      <path d="M340 150 V176" stroke="#1A1A1A" stroke-width="1.5" marker-end="url(#a2)"/><text x="348" y="167" font-family="Plex Mono" font-size="9" fill="#4a4640">depends on (interfaces)</text>
+      <rect x="50" y="178" width="580" height="56" fill="#f8e2d6" stroke="#C2410C" stroke-width="1.5"/>
+      <text x="64" y="196" font-family="Plex Mono" font-size="9" fill="#C2410C" letter-spacing="1">«INTERFACE» · repositories.py</text>
+      <text x="64" y="216" font-weight="600">DocumentRepository · CategoryRepository · ActivityRepository · JobRepository · WorkerRepository</text>
+      <rect x="20" y="282" width="190" height="52" fill="#fff" stroke="#1A1A1A" stroke-width="1.5"/>
+      <text x="32" y="302" font-weight="600">DjangoDocumentRepository</text><text x="32" y="320" font-size="9.5" fill="#4a4640">Django ORM + file storage</text>
+      <rect x="245" y="282" width="190" height="52" fill="#fff" stroke="#1A1A1A" stroke-width="1.5"/>
+      <text x="257" y="302" font-weight="600">PostgresDocumentRepository</text><text x="257" y="320" font-size="9.5" fill="#4a4640">extends Django · full-text search</text>
+      <rect x="470" y="282" width="190" height="52" fill="#fff" stroke="#1A1A1A" stroke-width="1.5" stroke-dasharray="5 3"/>
+      <text x="482" y="302" font-weight="600">InMemoryDocumentRepository</text><text x="482" y="320" font-size="9.5" fill="#4a4640">tests.py · Python dictionaries</text>
+      <path d="M115 282 V262 H565 V282" fill="none" stroke="#1A1A1A"/><path d="M340 262 V236" stroke="#1A1A1A" marker-end="url(#tri)"/><path d="M340 262 V282" stroke="#1A1A1A"/>
+      <text x="350" y="254" font-family="Plex Mono" font-size="9" fill="#4a4640">implement</text>
+      <g transform="translate(40 352)"><ellipse cx="75" cy="5" rx="75" ry="5" fill="#fff" stroke="#1A1A1A"/><path d="M0 5V36A75 5 0 0 0 150 36V5" fill="#fff" stroke="#1A1A1A"/><text x="75" y="27" text-anchor="middle" font-size="9.5">PostgreSQL (docman_db)</text></g>
+      <g transform="translate(290 352)"><ellipse cx="70" cy="5" rx="70" ry="5" fill="#f8e2d6" stroke="#C2410C"/><path d="M0 5V36A70 5 0 0 0 140 36V5" fill="#f8e2d6" stroke="#C2410C"/><text x="70" y="27" text-anchor="middle" font-size="9.5" fill="#C2410C">media_data volume (files)</text></g>
+      <path d="M115 334 V352 M210 320 Q250 340 300 356 M360 334 V352" stroke="#1A1A1A" fill="none" stroke-dasharray="3 3"/>
+    </svg>
+    <figcaption><b>Figure 7.</b> Repository pattern: views call services; services depend only on repository interfaces; three implementations can be swapped in, one of which uses no database at all.</figcaption>
+  </figure>
+
+  <h2><span class="n">5.7</span>Benefits and Limitations</h2>
+  <table>
+    <tr><th style="width:24%">Benefit</th><th>How it shows in FILED.</th></tr>
+    <tr><td>Separation of concerns</td><td>Queries in <code>repositories.py</code>, rules in <code>services.py</code>, HTTP handling in <code>views.py</code>. Each file has one job, which also made the work easy to divide among members.</td></tr>
+    <tr><td>Maintainability (proven)</td><td>Full-text search was added after the system worked. It became one new class and a three-line factory; no service, view or template changed.</td></tr>
+    <tr><td>Data integrity</td><td>Replacing a file always keeps a version and purging always removes every file, because each is one repository method that every caller uses.</td></tr>
+    <tr><td>Testability</td><td>Duplicate, version, trash and expiry rules are tested in milliseconds with in-memory repositories.</td></tr>
+    <tr><td>Flexibility and reusability</td><td>PostgreSQL and SQLite both work; the same services back the web pages, the worker's housekeeping and the seed command.</td></tr>
+  </table>
+  <table>
+    <tr><th style="width:24%">Limitation</th><th>Notes</th></tr>
+    <tr><td>More code and indirection</td><td>A read passes through view → service → repository instead of one ORM call.</td></tr>
+    <tr><td>Overlap with the ORM</td><td>Django's ORM is already an abstraction; some conveniences (<code>ModelForm.save()</code>, generic views) are not used.</td></tr>
+    <tr><td>Interfaces to keep in sync</td><td>Every new query must be added to the interface and every implementation, including the in-memory one.</td></tr>
+    <tr><td>Leaky abstraction</td><td>Repositories return Django model instances, so services still know about Django models.</td></tr>
+  </table>
+
+  <h2><span class="n">5.8</span>Supporting Pattern: Observer</h2>
+  <p><strong>Selected pattern and purpose.</strong> The Observer pattern lets one object (the subject) notify others (the observers) when something happens, without knowing who they are. After every change, <code>DocumentService</code> publishes an event on an <code>EventBus</code>; two observers react. <code>ActivityLogger</code> writes the activity log, and <code>ProcessingScheduler</code> queues a job for the worker container.</p>
+  <p><strong>Reason.</strong> Every change must appear in the activity log, and every new file must reach the worker. Without the pattern, each service method would need its own logging and queuing calls; a forgotten call would mean a missing entry. With it, one observer subscribed to all events covers every change, including future ones.</p>
+  <p><strong>Implementation and code.</strong> <code>documents/events.py</code> holds the subject; <code>documents/observers.py</code> holds the observers, which receive repositories through their constructors.</p>
+<pre class="code">class EventBus:
+    """The subject: keeps a list of observers per event name and notifies them."""
+    def __init__(self):
+        self._subscribers: dict[str, list[Handler]] = defaultdict(list)
+    def subscribe(self, event_name: str, handler: Handler) -&gt; None:
+        self._subscribers[event_name].append(handler)
+    def publish(self, event: Event) -&gt; None:
+        for handler in self._subscribers[event.name] + self._subscribers[ALL_EVENTS]:
+            handler(event)
+
+class ProcessingScheduler:
+    """Queues a job for the worker container whenever a record gets a new file."""
+    TRIGGERS = (events.DOCUMENT_FILED, events.FILE_REPLACED, events.VERSION_RESTORED)
+    def __init__(self, jobs: JobRepository):
+        self.jobs = jobs
+    def __call__(self, event):
+        if event.document_id is not None:
+            self.jobs.enqueue(event.document_id)
+
+def register_default_observers(bus):
+    bus.subscribe(events.ALL_EVENTS, ActivityLogger(DjangoActivityRepository()))
+    scheduler = ProcessingScheduler(DjangoJobRepository())
+    for name in ProcessingScheduler.TRIGGERS:
+        bus.subscribe(name, scheduler)</pre>
+  <figure style="width:82%;margin-left:auto;margin-right:auto">
+    <svg viewBox="0 0 680 200" font-family="Plex Sans" font-size="11">
+      <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1A1A1A"/></marker></defs>
+      <rect x="10" y="66" width="130" height="50" fill="#1A1A1A"/><text x="75" y="88" text-anchor="middle" fill="#fbf9f4" font-weight="600">DocumentService</text><text x="75" y="105" text-anchor="middle" fill="#d8d2c6" font-size="9">web container</text>
+      <path d="M140 91 H190" stroke="#1A1A1A" stroke-width="1.5" marker-end="url(#a3)"/><text x="146" y="84" font-family="Plex Mono" font-size="8.5" fill="#4a4640">publish</text>
+      <rect x="192" y="66" width="110" height="50" fill="#f8e2d6" stroke="#C2410C" stroke-width="1.5"/><text x="247" y="88" text-anchor="middle" font-weight="600">EventBus</text><text x="247" y="105" text-anchor="middle" font-family="Plex Mono" font-size="8.5" fill="#C2410C">subject</text>
+      <path d="M302 80 L360 40" stroke="#1A1A1A" stroke-width="1.5" marker-end="url(#a3)"/><path d="M302 102 L360 142" stroke="#1A1A1A" stroke-width="1.5" marker-end="url(#a3)"/>
+      <rect x="362" y="14" width="140" height="46" fill="#fff" stroke="#1A1A1A" stroke-width="1.5"/><text x="432" y="34" text-anchor="middle" font-weight="600">ActivityLogger</text><text x="432" y="50" text-anchor="middle" font-family="Plex Mono" font-size="8.5" fill="#4a4640">subscribed to *</text>
+      <rect x="347" y="122" width="170" height="46" fill="#fff" stroke="#1A1A1A" stroke-width="1.5"/><text x="432" y="142" text-anchor="middle" font-weight="600">ProcessingScheduler</text><text x="432" y="158" text-anchor="middle" font-family="Plex Mono" font-size="8.5" fill="#4a4640">filed · replaced · restored</text>
+      <path d="M502 37 H540" stroke="#1A1A1A" marker-end="url(#a3)"/><text x="546" y="41" font-size="10">Activity table</text>
+      <path d="M517 145 H540" stroke="#1A1A1A" marker-end="url(#a3)"/><text x="546" y="149" font-size="10">Job table</text>
+      <rect x="546" y="160" width="124" height="24" fill="#1A1A1A"/><text x="608" y="176" text-anchor="middle" fill="#fbf9f4" font-size="9.5">worker container</text>
+      <path d="M546 178 H247 V118" stroke="#C2410C" stroke-dasharray="4 3" fill="none" marker-end="url(#a3)"/><text x="258" y="192" font-family="Plex Mono" font-size="8.5" fill="#C2410C">worker publishes processing.done</text>
+    </svg>
+    <figcaption><b>Figure 8.</b> Observer pattern: the service only announces what happened; the activity log and the job queue are observers. The worker publishes its own result back to the bus.</figcaption>
+  </figure>
+  <p><strong>Benefits.</strong> Loose coupling (the service never imports the log or the queue); new reactions need no service change, which the test <code>test_a_new_observer_needs_no_service_change</code> demonstrates; a complete audit trail. <strong>Limitations.</strong> The flow is harder to follow from the service code alone; observers run synchronously inside the request, which is why heavy work is only queued; an exception in one observer stops the rest.</p>
+</section>
+
+<!-- ================================================================ 6 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="chapter-no">06</span><h1 class="ch">Docker Implementation</h1></div>
+  <h2><span class="n">6.1</span>Containerization versus virtualization</h2>
+  <table>
+    <tr><th style="width:22%"></th><th>Virtual machine</th><th>Container</th></tr>
+    <tr><td>What is virtualized</td><td>Hardware, through a hypervisor</td><td>The operating system, through kernel namespaces and cgroups</td></tr>
+    <tr><td>Contents</td><td>A full guest operating system plus the application</td><td>Only the application, its runtime and libraries; shares the host kernel</td></tr>
+    <tr><td>Size and start-up</td><td>Gigabytes; minutes to boot</td><td>Megabytes; seconds to start (our images: 313 MB web, 435 MB database)</td></tr>
+    <tr><td>Isolation</td><td>Strong (separate kernels)</td><td>Process-level; weaker than a VM, sufficient for this application</td></tr>
+  </table>
+  <p>We use Docker because it gives every member, the instructor and any server the <strong>same environment</strong>: nobody installs Python, PostgreSQL or the PDF libraries, and one command starts the whole system in the right order.</p>
+
+  <h2><span class="n">6.2</span>Docker architecture</h2>
+  <ul>
+    <li><strong>Client</strong> (<code>docker</code> CLI) sends commands to the <strong>daemon</strong> (<code>dockerd</code>) through the Docker Engine API. On Windows, Docker Desktop runs the daemon inside a WSL 2 Linux virtual machine.</li>
+    <li><strong>Image:</strong> a read-only template built in layers; ours is <code>docman-web</code>, built from the Dockerfile.</li>
+    <li><strong>Container:</strong> a running instance of an image with a writable layer. One image can run as several containers: <code>docman_web</code> and <code>docman-worker-1</code> are the same image with different commands.</li>
+    <li><strong>Registry:</strong> where images are stored. We pull <code>python:3.12-slim</code> and <code>postgres:16-alpine</code> from Docker Hub.</li>
+    <li><strong>Volumes</strong> keep data outside containers; <strong>networks</strong> let containers reach each other by name.</li>
+  </ul>
+
+  <h2><span class="n">6.3</span>Dockerfile</h2>
+  <p>The Dockerfile defines the runtime environment. Dependencies are copied and installed <em>before</em> the source code so that Docker's layer cache skips the slow <code>pip install</code> when only code changes. The image runs as an unprivileged user.</p>
+  <p class="file">Dockerfile</p>
+  <pre class="code"># ---------------------------------------------------------------------------
+# FILED. — Django web application image
+# ---------------------------------------------------------------------------
+
+# 1. Base image: official slim Python (Debian) image
+FROM python:3.12-slim
+
+# 2. Python runtime settings
+#    - no .pyc files, unbuffered logs so `docker logs` shows output immediately
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# 3. All following commands run inside /app in the container
+WORKDIR /app
+
+# 4. Install dependencies first (this layer is cached until requirements.txt changes)
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+
+# 5. Copy the application source code
+COPY . .
+
+# 6. Prepare the image:
+#    - strip Windows line endings from the entrypoint and make it executable
+#    - collect static files (CSS) so Gunicorn/WhiteNoise can serve them
+#    - create a non-root user and the folders used by volumes
+RUN sed -i &#x27;s/\r$//&#x27; entrypoint.sh \
+    &amp;&amp; chmod +x entrypoint.sh \
+    &amp;&amp; python manage.py collectstatic --noinput \
+    &amp;&amp; useradd --create-home --uid 1000 appuser \
+    &amp;&amp; mkdir -p /app/media /app/data \
+    &amp;&amp; chown -R appuser:appuser /app
+
+# 7. Run as the unprivileged user (security best practice)
+USER appuser
+
+# 8. Document the port the app listens on (mapped to the host by -p / compose &quot;ports&quot;)
+EXPOSE 8000
+
+# 9. Startup: entrypoint runs migrations, then hands off to CMD (Gunicorn)
+ENTRYPOINT [&quot;./entrypoint.sh&quot;]
+CMD [&quot;gunicorn&quot;, &quot;docman.wsgi:application&quot;, &quot;--bind&quot;, &quot;0.0.0.0:8000&quot;, &quot;--workers&quot;, &quot;3&quot;, &quot;--access-logfile&quot;, &quot;-&quot;]</pre>
+  <table>
+    <tr><th style="width:26%">Instruction</th><th>Explanation</th></tr>
+    <tr><td><code>FROM python:3.12-slim</code></td><td>Official minimal Debian image with Python 3.12</td></tr>
+    <tr><td><code>ENV …</code></td><td>Unbuffered logs (visible immediately in <code>docker logs</code>), no <code>.pyc</code> files, no pip cache</td></tr>
+    <tr><td><code>WORKDIR /app</code></td><td>All following commands run in <code>/app</code></td></tr>
+    <tr><td><code>COPY requirements.txt</code> + <code>RUN pip install</code></td><td>Dependency layer, cached until <code>requirements.txt</code> changes</td></tr>
+    <tr><td><code>COPY . .</code></td><td>Application source (secrets and local data excluded by <code>.dockerignore</code>)</td></tr>
+    <tr><td><code>RUN … collectstatic, useradd</code></td><td>Fix line endings, gather static files, create the non-root <code>appuser</code> and volume folders</td></tr>
+    <tr><td><code>USER appuser</code></td><td>Run without root privileges</td></tr>
+    <tr><td><code>EXPOSE 8000</code></td><td>Documents the port Gunicorn listens on</td></tr>
+    <tr><td><code>ENTRYPOINT</code> / <code>CMD</code></td><td><code>entrypoint.sh</code> prepares the database, then runs the command: Gunicorn for web, <code>run_worker</code> for the worker</td></tr>
+  </table>
+  <p class="file">entrypoint.sh</p>
+  <pre class="code">#!/bin/sh
+# Container startup script, shared by the web and worker services.
+# web    (RUN_MIGRATIONS=1): prepares the database, then starts Gunicorn.
+# worker (RUN_MIGRATIONS=0): skips straight to its command (python manage.py run_worker).
+set -e
+
+if [ &quot;${RUN_MIGRATIONS:-1}&quot; = &quot;1&quot; ]; then
+    echo &quot;==&gt; Applying database migrations...&quot;
+    python manage.py migrate --noinput
+
+    echo &quot;==&gt; Creating default folders...&quot;
+    python manage.py seed_categories
+
+    # Optional: create an admin account for /admin/ if the variables are set in .env
+    if [ -n &quot;$DJANGO_SUPERUSER_USERNAME&quot; ] &amp;&amp; [ -n &quot;$DJANGO_SUPERUSER_PASSWORD&quot; ]; then
+        echo &quot;==&gt; Ensuring admin user &#x27;$DJANGO_SUPERUSER_USERNAME&#x27; exists...&quot;
+        python manage.py createsuperuser --noinput 2&gt;/dev/null || echo &quot;    (admin user already exists)&quot;
+    fi
+fi
+
+echo &quot;==&gt; Starting: $*&quot;
+exec &quot;$@&quot;</pre>
+
+  <h2><span class="n">6.4</span>Docker Compose</h2>
+  <p>The Compose file defines three services, two named volumes and one network. Healthchecks with <code>depends_on: condition: service_healthy</code> enforce the start order db → web → worker. The worker has no fixed container name so that it can be scaled.</p>
+  <div class="small-code"><p class="file">compose.yaml</p><pre class="code"># FILED. — multi-container setup (3 services)
+#
+#   Browser --(localhost:8000)--&gt; web    (Django + Gunicorn) --+
+#                                                              +--(backend:5432)--&gt; db (PostgreSQL)
+#                                 worker (same image, reads files, makes thumbnails) --+
+#
+#   web and worker share the media_data volume: web stores uploads, worker reads them.
+#
+# Usage:  cp .env.example .env   then   docker compose up --build -d
+name: docman
+
+services:
+  # -------------------------------------------------------------------------
+  # Service 1: PostgreSQL database
+  # -------------------------------------------------------------------------
+  db:
+    image: postgres:16-alpine
+    container_name: docman_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data   # database files survive container removal
+    networks:
+      - backend
+    healthcheck:                                  # web waits until the DB accepts connections
+      test: [&quot;CMD-SHELL&quot;, &quot;pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}&quot;]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # No &quot;ports:&quot; on purpose: the database is only reachable from the other
+    # containers through the internal Compose network, not from the host.
+
+  # -------------------------------------------------------------------------
+  # Service 2: Django web application (built from ./Dockerfile)
+  # -------------------------------------------------------------------------
+  web:
+    build: .
+    image: docman-web:latest
+    container_name: docman_web
+    restart: unless-stopped
+    env_file: .env                                # secret key, debug flag, DB credentials
+    environment:
+      POSTGRES_HOST: db                           # service name = hostname on the Compose network
+      POSTGRES_PORT: &quot;5432&quot;
+      RUN_MIGRATIONS: &quot;1&quot;                         # only the web container migrates the database
+    ports:
+      - &quot;${WEB_PORT:-8000}:8000&quot;                  # HOST:CONTAINER
+    volumes:
+      - media_data:/app/media                     # uploaded documents persist here
+    networks:
+      - backend
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:                                  # &quot;healthy&quot; once Django answers and reaches the DB
+      test: [&quot;CMD&quot;, &quot;python&quot;, &quot;-c&quot;, &quot;import urllib.request; urllib.request.urlopen(&#x27;http://localhost:8000/health/&#x27;, timeout=4)&quot;]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+
+  # -------------------------------------------------------------------------
+  # Service 3: background worker (same image, different command)
+  # Extracts text for search and renders thumbnails, off the web request path.
+  # No container_name, so it can be scaled:  docker compose up -d --scale worker=3
+  # -------------------------------------------------------------------------
+  worker:
+    build: .
+    image: docman-web:latest                      # same image as &quot;web&quot; (the build is cached)
+    restart: unless-stopped
+    command: [&quot;python&quot;, &quot;manage.py&quot;, &quot;run_worker&quot;]
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: &quot;5432&quot;
+      RUN_MIGRATIONS: &quot;0&quot;
+    volumes:
+      - media_data:/app/media                     # same volume: reads what web stored
+    networks:
+      - backend
+    depends_on:
+      web:
+        condition: service_healthy                # web has applied the migrations by then
+    stop_grace_period: 20s                        # lets the current job finish on &quot;docker compose stop&quot;
+
+volumes:
+  postgres_data:
+  media_data:
+
+networks:
+  backend:
+    driver: bridge</pre></div>
+
+  <h2><span class="n">6.5</span>Port mapping</h2>
+  <p><code>ports: "${WEB_PORT:-8000}:8000"</code> maps host port 8000 to container port 8000, so the system opens at <code>http://localhost:8000</code>. The host port is configurable in <code>.env</code> (for example <code>WEB_PORT=8080</code> if 8000 is taken). The database deliberately has <strong>no</strong> <code>ports:</code> entry: only the other containers can reach it, over the internal network.</p>
+  <pre class="term"><span class="ps">PS&gt;</span> docker port docman_web
+8000/tcp -&gt; 0.0.0.0:8000
+8000/tcp -&gt; [::]:8000</pre>
+
+  <h2><span class="n">6.6</span>Environment variables</h2>
+  <p>All configuration is read from environment variables in <code>docman/settings.py</code>. Secrets are kept in a <code>.env</code> file that is listed in <code>.gitignore</code> and <code>.dockerignore</code>, so it is never committed to the repository or copied into the image. The repository contains only <code>.env.example</code> with placeholder values:</p>
+  <p class="file">.env.example</p>
+  <pre class="code"># Copy this file to `.env` and change the values:
+#     cp .env.example .env        (Windows PowerShell: Copy-Item .env.example .env)
+# `.env` is listed in .gitignore and must NEVER be committed.
+
+# --- Django ---------------------------------------------------------------
+DJANGO_SECRET_KEY=change-me-to-a-long-random-string
+DJANGO_DEBUG=0
+DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,0.0.0.0
+MAX_UPLOAD_SIZE_MB=10
+
+# --- PostgreSQL (used by both the db and web services) --------------------
+POSTGRES_DB=docman
+POSTGRES_USER=docman_user
+POSTGRES_PASSWORD=change-me-db-password
+
+# --- Host port the app is published on (http://localhost:8000) ------------
+WEB_PORT=8000
+
+# --- Optional: auto-create an admin account for /admin/ ------------------
+# DJANGO_SUPERUSER_USERNAME=admin
+# DJANGO_SUPERUSER_EMAIL=admin@example.com
+# DJANGO_SUPERUSER_PASSWORD=change-me-admin-password</pre>
+  <p>Non-secret settings that describe the setup are set in <code>compose.yaml</code>: <code>POSTGRES_HOST=db</code>, <code>POSTGRES_PORT=5432</code> and <code>RUN_MIGRATIONS</code> (1 for web, 0 for the worker, so only one container migrates). Compose refuses to start if a required database variable is missing (<code>${POSTGRES_DB:?…}</code>).</p>
+
+  <h2><span class="n">6.7</span>Volume management</h2>
+  <ul>
+    <li><code>postgres_data</code> → <code>/var/lib/postgresql/data</code> in <code>db</code>: the database files.</li>
+    <li><code>media_data</code> → <code>/app/media</code> in <code>web</code> and <code>worker</code>: uploaded files, earlier versions and thumbnails. Sharing it is what lets the worker read the files the web container stored.</li>
+  </ul>
+  <pre class="term"><span class="ps">PS&gt;</span> docker volume ls; docker volume inspect docman_postgres_data
+DRIVER    VOLUME NAME
+local     docman_media_data
+local     docman_postgres_data
+docman_postgres_data -&gt; /var/lib/docker/volumes/docman_postgres_data/_data (driver local)</pre>
+  <p>Data persistence was tested by removing every container with <code>docker compose down</code> and starting again; the records were still there (Section 7.3).</p>
+
+  <h2><span class="n">6.8</span>Building, running and the container lifecycle</h2>
+  <p>The following outputs were captured from the group's machine.</p>
+  <pre class="term"><span class="ps">PS&gt;</span> docker --version; docker compose version
+Docker version 29.10.1, build c48360f
+Docker Compose version v5.8.1</pre>
+  <pre class="term"><span class="ps">PS&gt;</span> docker images
+REPOSITORY   TAG         IMAGE ID       SIZE
+docman-web   latest      2861dc3e6708   313MB
+postgres     16-alpine   38fc304aa5b1   435MB</pre>
+  <pre class="term"><span class="ps">PS&gt;</span> docker compose ps
+NAME              IMAGE                STATUS                   PORTS
+docman-worker-1   docman-web:latest    Up 3 minutes             8000/tcp
+docman_db         postgres:16-alpine   Up 3 hours (healthy)     5432/tcp
+docman_web        docman-web:latest    Up 3 minutes (healthy)   0.0.0.0:8000-&gt;8000/tcp, [::]:8000-&gt;8000/tcp</pre>
+  <pre class="term"><span class="ps">PS&gt;</span> docker logs docman_web
+==&gt; Applying database migrations...
+Operations to perform:
+  Apply all migrations: admin, auth, contenttypes, documents, sessions
+Running migrations:
+  No migrations to apply.
+==&gt; Creating default folders...
+Default categories ready (0 new).
+==&gt; Starting: gunicorn docman.wsgi:application --bind 0.0.0.0:8000 --workers 3 --access-logfile -
+172.18.0.1 - - [11/Dec/2026:18:35:17 +0800] &quot;GET /health/ HTTP/1.1&quot; 200 205 &quot;http://localhost:8000/&quot; &quot;Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36&quot;
+127.0.0.1 - - [11/Dec/2026:18:35:17 +0800] &quot;GET /health/ HTTP/1.1&quot; 200 205 &quot;-&quot; &quot;Python-urllib/3.12&quot;
+172.18.0.1 - - [11/Dec/2026:18:35:21 +0800] &quot;GET /health/ HTTP/1.1&quot; 200 219 &quot;http://localhost:8000/&quot; &quot;Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36&quot;
+172.18.0.1 - - [11/Dec/2026:18:35:25 +0800] &quot;GET /health/ HTTP/1.1&quot; 200 219 &quot;http://localhost:8000/&quot; &quot;Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36&quot;
+127.0.0.1 - - [11/Dec/2026:18:35:27 +0800] &quot;GET /health/ HTTP/1.1&quot; 200 219 &quot;-&quot; &quot;Python-urllib/3.12&quot;
+172.18.0.1 - - [11/Dec/2026:18:35:29 +0800] &quot;GET /health/ HTTP/1.1&quot; 200 219 &quot;http://localhost:8000/&quot; &quot;Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36&quot;</pre>
+  <pre class="term"><span class="ps">PS&gt;</span> docker inspect -f ... docman_web
+Status: running  Started: 2026-12-11T10:35:11.826608321Z
+Mounts: docman_media_data -&gt; /app/media 
+Ports: map[8000/tcp:[{0.0.0.0 8000} {:: 8000}]]</pre>
+  <div class="keep"><p>Stopping, starting, removing and recreating the web container:</p>
+  <pre class="term"><span class="ps">PS&gt;</span> docker stop docman_web
+docman_web
+<span class="ps">PS&gt;</span> docker ps -a --filter name=docman_web
+NAMES        STATUS
+docman_web   Exited (0) Less than a second ago
+<span class="ps">PS&gt;</span> curl http://localhost:8000/health/
+curl: (7) Failed to connect to localhost port 8000: Connection refused
+<span class="ps">PS&gt;</span> docker start docman_web
+docman_web
+<span class="ps">PS&gt;</span> docker ps --filter name=docman_web
+NAMES        STATUS                   PORTS
+docman_web   Up 8 seconds (healthy)   0.0.0.0:8000-&gt;8000/tcp, [::]:8000-&gt;8000/tcp
+<span class="ps">PS&gt;</span> docker stop docman_web; docker rm docman_web
+docman_web
+docman_web
+<span class="ps">PS&gt;</span> docker ps -a --filter name=docman_web
+NAMES     STATUS
+<span class="ps">PS&gt;</span> docker compose up -d
+ Container docman_web Started 
+ Container docman_web Waiting 
+ Container docman_web Healthy</pre></div>
+
+  <h2><span class="n">6.9</span>Application and database communication</h2>
+  <p>The web and worker containers reach PostgreSQL through the Compose network by the service name <code>db</code>. The <code>/health/</code> endpoint, also used as the Docker healthcheck, reports the connection and the worker queue; a direct query shows the same records the application displays.</p>
+  <pre class="term"><span class="ps">PS&gt;</span> docker network inspect docman_backend
+docman-worker-1  172.18.0.4/16
+docman_web  172.18.0.3/16
+docman_db  172.18.0.2/16</pre>
+  <pre class="term"><span class="ps">PS&gt;</span> curl http://localhost:8000/health/
+{&quot;status&quot;: &quot;ok&quot;, &quot;database&quot;: {&quot;engine&quot;: &quot;postgresql&quot;, &quot;name&quot;: &quot;docman&quot;, &quot;host&quot;: &quot;db&quot;, &quot;connected&quot;: true}, &quot;documents_stored&quot;: 1, &quot;queue&quot;: {&quot;workers&quot;: [&quot;365867a47953&quot;], &quot;queued&quot;: 0, &quot;running&quot;: 0, &quot;done&quot;: 1, &quot;failed&quot;: 0}}</pre>
+  <pre class="term"><span class="ps">PS&gt;</span> docker compose exec db psql -U docman_user -d docman -c &quot;SELECT id, title, status, page_count FROM documents_document;&quot;
+ id |          title           | status | page_count 
+----+--------------------------+--------+------------
+  9 | IT 120 Final Project (2) | ready  |          7
+(1 row)</pre>
+</section>
+
+<!-- ================================================================ 7 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="chapter-no">07</span><h1 class="ch">Testing Results</h1></div>
+  <h2><span class="n">7.1</span>Automated tests</h2>
+  <p>The project has 35 automated tests, run inside the web container against PostgreSQL:</p>
+  <ul>
+    <li><strong>Service tests</strong> run <code>DocumentService</code> on in-memory repositories (no database): validation, duplicates, versions, trash, expiry, published events and observer reactions.</li>
+    <li><strong>Extraction tests:</strong> PDF text, page count and thumbnail; Word text; plain text; safe search snippets.</li>
+    <li><strong>Integration tests</strong> drive the real views, services, repositories, PostgreSQL, observers and worker: the full file, search, download, edit, trash, restore and purge cycle; duplicate warnings; version download and restore; the worker processing a job; search inside a Word file; unreadable files; 404 pages; and the health check.</li>
+  </ul>
+  <pre class="term"><span class="ps">PS&gt;</span> docker compose exec web python manage.py test
+
+Found 35 test(s).
+Creating test database for alias &#x27;default&#x27;...
+System check identified no issues (0 silenced).
+Bad Request: /documents/upload/
+.....[test-worker] FL-0009 processed: text read, 5 words in 0.00s
+.[test-worker] FL-0011 processed: 1 page, 3 words, thumbnail made in 0.04s
+----------------------------------------------------------------------
+Ran 35 tests in 1.088s
+OK
+Destroying test database for alias &#x27;default&#x27;...</pre>
+
+  <h2><span class="n">7.2</span>Functional tests</h2>
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:20%">Feature</th><th style="width:28%">Steps</th><th>Expected and actual result</th><th style="width:8%">Result</th></tr>
+    <tr><td>1</td><td>File a document</td><td>Drop a PDF on the records page</td><td>Record created with the next FL number, file stored on the volume, job queued; the worker read the pages and made a thumbnail (Figure 2)</td><td class="pass">Pass</td></tr>
+    <tr><td>2</td><td>Reject a file type</td><td>Upload a <code>.exe</code> file</td><td>Refused with "File type '.exe' is not allowed" and a REJECTED stamp; nothing stored</td><td class="pass">Pass</td></tr>
+    <tr><td>3</td><td>Duplicate detection</td><td>Upload the same file twice</td><td>Second upload refused with "Already on file as FL-xxxx" (HTTP 409 for the drop queue)</td><td class="pass">Pass</td></tr>
+    <tr><td>4</td><td>Search inside files</td><td>Search "late delivery penalty"</td><td>The Word contract FL-0006 is found by its contents, with the passage highlighted (Figure 3)</td><td class="pass">Pass</td></tr>
+    <tr><td>5</td><td>Update with versions</td><td>Edit FL-0006 and replace its file</td><td>Becomes revision 2; version 1 kept and downloadable in the History tab</td><td class="pass">Pass</td></tr>
+    <tr><td>6</td><td>Trash and restore</td><td>Delete a record, then Undo / Restore</td><td>Record moves to the trash (Figure 4) and returns unchanged</td><td class="pass">Pass</td></tr>
+    <tr><td>7</td><td>Remove for good</td><td>Empty the trash</td><td>Rows, files, versions and thumbnails removed; activity log keeps the entry</td><td class="pass">Pass</td></tr>
+    <tr><td>8</td><td>Worker offline</td><td><code>docker compose stop worker</code>, upload, then <code>start worker</code></td><td>Site keeps working; sidebar shows "worker offline · 1 waiting"; the file is processed after the worker starts</td><td class="pass">Pass</td></tr>
+    <tr><td>9</td><td>Scaling</td><td><code>docker compose up -d --scale worker=2</code></td><td><code>/health/</code> lists two workers; each job processed once</td><td class="pass">Pass</td></tr>
+    <tr><td>10</td><td>Port mapping</td><td>Open <code>http://localhost:8000</code></td><td>Application loads; <code>docker port docman_web</code> shows 8000/tcp → 0.0.0.0:8000</td><td class="pass">Pass</td></tr>
+    <tr><td>11</td><td>Lifecycle</td><td>stop, start, rm, compose up</td><td>Site unreachable while stopped, back after start, container recreated with data intact (Section 6.8)</td><td class="pass">Pass</td></tr>
+    <tr><td>12</td><td>Persistence</td><td><code>docker compose down</code> then <code>up -d</code></td><td>Same record count before and after (Section 7.3)</td><td class="pass">Pass</td></tr>
+  </table>
+
+  <h2><span class="n">7.3</span>Data persistence test</h2>
+  <pre class="term"><span class="ps">PS&gt;</span> SELECT count(*) FROM documents_document;   (before)
+4
+<span class="ps">PS&gt;</span> docker compose down
+Container docman-worker-1 Stopping 
+ 
+ Container docman-worker-1 Stopped 
+ Container docman-worker-1 Removing 
+ Container docman-worker-1 Removed 
+ Container docman_web Stopping 
+ Container docman_web Stopped 
+ Container docman_web Removing 
+ Container docman_web Removed 
+ Container docman_db Stopping 
+ Container docman_db Stopped 
+ Container docman_db Removing 
+ Container docman_db Removed 
+ Network docman_backend Removing 
+ Network docman_backend Removed
+<span class="ps">PS&gt;</span> docker ps -a --filter name=docman
+NAMES     STATUS
+<span class="ps">PS&gt;</span> docker volume ls --filter name=docman
+DRIVER    VOLUME NAME
+local     docman_media_data
+local     docman_postgres_data
+<span class="ps">PS&gt;</span> docker compose up -d
+ Container docman_web Healthy 
+ Container docman-worker-1 Starting 
+ Container docman-worker-1 Started
+<span class="ps">PS&gt;</span> SELECT count(*) FROM documents_document;   (after)
+4</pre>
+  <p>All three containers and the network were removed, but both volumes remained, and the database still held the same records after the stack was recreated.</p>
+</section>
+
+<!-- ================================================================ 8 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="chapter-no">08</span><h1 class="ch">Advantages and Limitations of Docker</h1></div>
+  <h2>Advantages for this project</h2>
+  <ul>
+    <li><strong>Consistent environment:</strong> every member ran the same Python, PostgreSQL and library versions without installing them.</li>
+    <li><strong>One command:</strong> <code>docker compose up --build -d</code> builds and starts all three services in the correct order.</li>
+    <li><strong>Isolation:</strong> the application's dependencies cannot conflict with other software on the laptop.</li>
+    <li><strong>Persistence independent of containers:</strong> volumes keep the database and files when containers are removed or rebuilt.</li>
+    <li><strong>Scalability:</strong> background work scales horizontally with <code>--scale worker=N</code> while the website keeps running.</li>
+    <li><strong>Portability:</strong> the same image could run on a test server or in production, and be pushed to a registry.</li>
+  </ul>
+  <h2>Limitations</h2>
+  <ul>
+    <li>Docker Desktop on Windows needs virtualization and WSL 2, and uses a significant amount of memory.</li>
+    <li>There is a learning curve: images versus containers, volumes, networking, and Windows line endings in shell scripts.</li>
+    <li>Volumes live inside Docker's storage, so backups need extra steps such as <code>pg_dump</code>.</li>
+    <li>Containers share the host kernel, which gives weaker isolation than a virtual machine.</li>
+    <li>Compose runs on a single host; spreading services across servers needs an orchestrator such as Kubernetes.</li>
+  </ul>
+  <h2>Docker in modern development</h2>
+  <p><strong>DevOps:</strong> the same image moves unchanged from a developer laptop to testing and production. <strong>CI/CD:</strong> a pipeline such as GitHub Actions can build the image, run the 35 tests inside it and push it to a registry on every commit. <strong>Microservices:</strong> each service is its own container that can be updated, replaced and scaled independently, as our worker shows.</p>
+</section>
+
+<!-- ================================================================ 9 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="chapter-no">09</span><h1 class="ch">Conclusion</h1></div>
+  <p>FILED. meets the goals of the project. It is a functional document management system for filing, organizing, searching, previewing, updating and safely deleting documents, accessible through a web browser.</p>
+  <p>The <strong>Repository pattern</strong> is visible throughout the source code: every database and file operation sits behind five repository interfaces, services contain only business rules, and views only call services. Its value was demonstrated in practice when PostgreSQL full-text search was added as a single new class without changing any other layer, and by tests that run the business logic with no database at all. The <strong>Observer pattern</strong> complements it by connecting changes to the activity log and the worker queue without coupling them to the services.</p>
+  <p>On the Docker side, the system is packaged with a documented Dockerfile and runs as three Compose services with port mapping, environment-based configuration that keeps secrets out of the repository, two persistent volumes, a private network and healthchecks. The container lifecycle, data persistence and database communication were all demonstrated and tested. Containerization turned a system with several moving parts into one that any member, or the instructor, can start with a single command.</p>
+</section>
+
+<!-- ================================================================ 10 -->
+<section class="chapter">
+  <div class="chapter-head"><span class="chapter-no">10</span><h1 class="ch">References and Appendix</h1></div>
+  <h2>Project links</h2>
+  <table>
+    <tr><td style="width:26%"><strong>GitHub repository</strong></td><td>https://github.com/______________________</td></tr>
+    <tr><td><strong>Demonstration video</strong></td><td>https://youtu.be/______________________</td></tr>
+  </table>
+  <h2>Member contributions</h2>
+  <table>
+    <tr><th style="width:32%">Member</th><th style="width:22%">Role</th><th>Main contributions</th></tr>
+    <tr><td>Marriane B. Barbin</td><td>Backend</td><td>Models, repositories (Repository pattern), services and business rules, event bus and observers, worker processing, automated tests</td></tr>
+    <tr><td>Paul Matthew F. Llano</td><td>Frontend</td><td>Records-office interface, templates, CSS design system, JavaScript interactions and animations, screenshots</td></tr>
+    <tr><td>Jurls Earl Miguel B. Velasco</td><td>Docker &amp; PostgreSQL implementation</td><td>Dockerfile, entrypoint, Compose services, volumes, network and healthchecks, PostgreSQL configuration and full-text search, lifecycle and persistence testing</td></tr>
+  </table>
+  <h2>Quick start (from the README)</h2>
+<pre class="code">git clone &lt;repository-url&gt; &amp;&amp; cd &lt;repository-folder&gt;
+cp .env.example .env              # then change DJANGO_SECRET_KEY and POSTGRES_PASSWORD
+docker compose up --build -d
+# open http://localhost:8000</pre>
+  <h2>References</h2>
+  <ol>
+    <li>Docker Inc. <em>Docker documentation: Dockerfile reference, Docker Compose and volumes.</em> https://docs.docker.com/</li>
+    <li>Django Software Foundation. <em>Django 5.2 documentation.</em> https://docs.djangoproject.com/</li>
+    <li>Django Software Foundation. <em>Full text search (django.contrib.postgres).</em> https://docs.djangoproject.com/en/5.2/ref/contrib/postgres/search/</li>
+    <li>The PostgreSQL Global Development Group. <em>PostgreSQL 16 documentation, Chapter 12: Full Text Search.</em> https://www.postgresql.org/docs/16/</li>
+    <li>Fowler, M. (2002). <em>Patterns of Enterprise Application Architecture</em>, "Repository". Addison-Wesley.</li>
+    <li>Gamma, E., Helm, R., Johnson, R., &amp; Vlissides, J. (1994). <em>Design Patterns: Elements of Reusable Object-Oriented Software</em>, "Observer". Addison-Wesley.</li>
+    <li>Caraga State University, CCIS. <em>IT 120 Final Project: Dockerized Application</em> (project brief), 1st Semester 2026–2027.</li>
+  </ol>
+</section>
+
+</body>
+</html>

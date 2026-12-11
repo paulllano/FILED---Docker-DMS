@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load filed %}
+{% block title %}Trash{% endblock %}
+{% block app_class %}app-sheet{% endblock %}
+
+{% block workspace %}
+<section class="sheet-pane">
+  <div class="sheet sheet-wide">
+    <p class="pane-ref mono">Trash · {{ documents|length }} record{{ documents|length|pluralize }}</p>
+    <div class="sheet-head">
+      <div>
+        <h1 class="sheet-title">Trash</h1>
+        <p class="sheet-lead">Records stay here for {{ retention_days }} days with their files and history. After that, the worker removes them for good.</p>
+      </div>
+      {% if documents %}
+        <form method="post" action="{% url 'trash_empty' %}">
+          {% csrf_token %}
+          <button class="btn btn-danger btn-cut" type="submit"
+                  data-confirm data-url="{% url 'trash_empty' %}" data-ref="Trash · {{ documents|length }}"
+                  data-title="Empty the trash?" data-submit="Remove all for good"
+                  data-message="{{ documents|length }} record{{ documents|length|pluralize }}, every earlier version and every file will be deleted from the database and the media volume. This can't be undone.">
+            <svg class="i"><use href="#i-trash"/></svg>Empty trash
+          </button>
+        </form>
+      {% endif %}
+    </div>
+
+    <div class="drawer {% if not documents %}is-empty{% endif %}" data-drawer>
+      <div class="drawer-front"><span class="drawer-handle"></span><span class="mono">Trash · out of the archive</span></div>
+      <div class="ledger ledger-trash">
+        <div class="ledger-head trash-cols">
+          <span>No.</span><span>Title</span><span>Folder</span><span class="num">Size</span><span class="num">Trashed</span><span class="num">Left</span><span></span>
+        </div>
+        {% for d in documents %}
+          <div class="row trash-cols" style="--i: {{ forloop.counter0 }}">
+            <span class="c-no mono">{{ d|record_no }}</span>
+            <span class="c-title-text">
+              <strong>{{ d.title }}</strong>
+              <small>{{ d.original_filename }}{% if d.version > 1 %} · {{ d.version }} versions{% endif %}</small>
+            </span>
+            <span>{% if d.category %}<span class="folder-label" style="--c: {{ d.category|folder_color }}">{{ d.category.name }}</span>{% else %}<span class="muted">Unfiled</span>{% endif %}</span>
+            <span class="num mono">{{ d.file_size|filesizeformat }}</span>
+            <span class="num mono" title="{{ d.deleted_at|date:'j F Y, H:i' }}">{{ d.deleted_at|ago }} ago</span>
+            <span class="num mono {% if d|days_left <= 3 %}is-urgent{% endif %}">{{ d|days_left }} d</span>
+            <span class="row-action">
+              <form method="post" action="{% url 'document_restore' d.pk %}">
+                {% csrf_token %}
+                <button class="btn btn-small" type="submit"><svg class="i"><use href="#i-undo"/></svg>Restore</button>
+              </form>
+              <form method="post" action="{% url 'document_purge' d.pk %}">
+                {% csrf_token %}
+                <button class="btn btn-small btn-quiet danger" type="submit"
+                        data-confirm data-url="{% url 'document_purge' d.pk %}" data-ref="{{ d|record_no }}"
+                        data-title="Remove “{{ d.title }}” for good?" data-submit="Remove for good"
+                        data-message="The record, its {{ d.version }} version{{ d.version|pluralize }} and the stored files are deleted. This can't be undone.">Remove</button>
+              </form>
+            </span>
+          </div>
+        {% empty %}
+          <div class="ledger-empty">
+            <p class="empty-line">The trash is empty.</p>
+            <p class="muted">Records you move to the trash wait here for {{ retention_days }} days.</p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

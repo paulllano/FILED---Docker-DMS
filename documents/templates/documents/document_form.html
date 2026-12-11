@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load filed %}
+{% block title %}{% if mode == "edit" %}Edit {{ document|record_no }}{% else %}File a document{% endif %}{% endblock %}
+{% block app_class %}app-sheet{% endblock %}
+
+{% block workspace %}
+<section class="sheet-pane">
+  <div class="sheet">
+    <a class="back" href="{% if mode == 'edit' %}{% url 'document_detail' document.pk %}{% else %}{% url 'records' %}{% endif %}">
+      <svg class="i"><use href="#i-arrow-left"/></svg>{% if mode == "edit" %}Back to {{ document|record_no }}{% else %}All records{% endif %}
+    </a>
+    <p class="pane-ref mono">{% if mode == "edit" %}{{ document|record_no }} · Edit record{% else %}New record{% endif %}</p>
+    <h1 class="sheet-title">{% if mode == "edit" %}{{ document.title }}{% else %}File a document{% endif %}</h1>
+    {% if mode != "edit" %}<p class="sheet-lead">Tip: you can also drop files anywhere on the records page to file several at once.</p>{% endif %}
+
+    <form class="form-grid" method="post" enctype="multipart/form-data" novalidate
+          data-upload-form data-mode="{{ mode }}" data-allowed="{{ allowed_extensions }}" data-max-bytes="{{ max_upload_bytes }}">
+      {% csrf_token %}
+
+      <div class="dropzone" data-dropzone>
+        {{ form.file }}
+        <label class="dz-inner" for="{{ form.file.id_for_label }}">
+          <svg class="i dz-icon"><use href="#i-upload"/></svg>
+          <span class="dz-title">{% if mode == "edit" %}Drop a replacement file{% else %}Drop the file here{% endif %}</span>
+          <span class="muted">or <u>choose one</u> from your computer</span>
+          <span class="mono small muted">PDF · DOCX · XLSX · PPTX · TXT · CSV · images · ZIP, up to {{ max_upload_mb }} MB</span>
+        </label>
+        <div class="dz-file" data-dz-file hidden>
+          <span class="type" data-dz-type></span>
+          <span class="dz-file-info"><strong data-dz-name></strong><span class="mono small muted" data-dz-size></span></span>
+          <button type="button" class="btn btn-quiet btn-square" data-dz-clear aria-label="Remove selected file"><svg class="i"><use href="#i-x"/></svg></button>
+        </div>
+        {% if mode == "edit" %}
+          <p class="dz-current small muted">On file now: <strong>{{ document.original_filename }}</strong> ({{ document.file_size|filesizeformat }}), version {{ document.version }}.
+            Leave empty to keep it. A new file becomes version {{ document.version|add:1 }}; this one stays in the history{% if versions %} with {{ versions|length }} earlier version{{ versions|length|pluralize }}{% endif %}.</p>
+        {% endif %}
+        <p class="field-error" data-error-for="file">{% for e in form.file.errors %}{{ e }} {% endfor %}</p>
+      </div>
+
+      <div class="fields">
+        <div class="dupe" data-duplicate {% if not duplicate %}hidden{% endif %}>
+          <span class="stamp stamp-static stamp-small">Already on file</span>
+          <p class="dupe-text" data-duplicate-text>{% if duplicate %}This exact file is already {% if duplicate.is_trashed %}in the trash{% else %}on file{% endif %} as <strong>{{ duplicate.ref }} “{{ duplicate.title }}”</strong>.{% endif %}</p>
+          <div class="dupe-actions">
+            <a class="btn btn-small" href="{% if duplicate.is_trashed %}{% url 'trash' %}{% elif duplicate %}{% url 'document_detail' duplicate.pk %}{% else %}#{% endif %}" data-duplicate-link>{% if duplicate.is_trashed %}Open the trash{% else %}Open {{ duplicate.ref }}{% endif %}</a>
+            <button class="btn btn-small btn-quiet" type="button" data-duplicate-anyway hidden>File it anyway</button>
+            {% if duplicate %}<label class="dupe-check small"><input type="checkbox" name="allow_duplicate"> File a second copy anyway (choose the file again)</label>{% endif %}
+          </div>
+        </div>
+        <input type="hidden" name="allow_duplicate" value="" data-allow-duplicate {% if duplicate %}disabled{% endif %}>
+        <p class="alert" data-error-for="__all__" {% if not form.non_field_errors or duplicate %}hidden{% endif %}>{% for e in form.non_field_errors %}{{ e }} {% endfor %}</p>
+        <div class="field">
+          <label for="{{ form.title.id_for_label }}">Title</label>
+          {{ form.title }}
+          <p class="field-error" data-error-for="title">{% for e in form.title.errors %}{{ e }} {% endfor %}</p>
+        </div>
+        <div class="field">
+          <label for="{{ form.category.id_for_label }}">Folder</label>
+          {{ form.category }}
+          <p class="field-error" data-error-for="category">{% for e in form.category.errors %}{{ e }} {% endfor %}</p>
+        </div>
+        <div class="field">
+          <label for="{{ form.description.id_for_label }}">Description</label>
+          {{ form.description }}
+          <p class="field-error" data-error-for="description">{% for e in form.description.errors %}{{ e }} {% endfor %}</p>
+        </div>
+        <div class="progress" data-progress hidden>
+          <span class="progress-fill" data-progress-fill></span>
+          <span class="progress-label mono" data-progress-label>0%</span>
+        </div>
+        <button class="btn btn-ink btn-block" type="submit" data-submit>{% if mode == "edit" %}Save changes{% else %}File it{% endif %}</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load filed %}
+{% block title %}Folders{% endblock %}
+{% block app_class %}app-sheet{% endblock %}
+
+{% block workspace %}
+<section class="sheet-pane">
+  <div class="sheet sheet-wide">
+    <p class="pane-ref mono">Folders · {{ categories|length }}</p>
+    <h1 class="sheet-title">Manage folders</h1>
+    <p class="sheet-lead">Removing a folder keeps its records. They simply become unfiled.</p>
+
+    <div class="folders-layout">
+      <div class="ledger">
+        <div class="ledger-head folder-cols">
+          <span>Folder</span><span>Description</span><span class="num">Records</span><span class="num">On file</span><span></span>
+        </div>
+        {% for c in categories %}
+          <div class="row folder-cols">
+            <a href="{% url 'records' %}?folder={{ c.id }}"><span class="folder-label" style="--c: {{ c|folder_color }}">{{ c.name }}</span></a>
+            <span class="muted">{{ c.description|default:"—" }}</span>
+            <span class="num mono">{{ c.document_count }}</span>
+            <span class="num mono">{{ c.total_size|default:0|filesizeformat }}</span>
+            <form method="post" action="{% url 'category_delete' c.pk %}" class="row-action">
+              {% csrf_token %}
+              <button class="btn btn-quiet danger btn-small" type="submit"
+                      data-confirm data-url="{% url 'category_delete' c.pk %}" data-ref="Folder"
+                      data-title="Remove the folder “{{ c.name }}”?" data-submit="Remove folder"
+                      data-message="Its {{ c.document_count }} record{{ c.document_count|pluralize }} will be kept and become unfiled.">Remove</button>
+            </form>
+          </div>
+        {% empty %}
+          <p class="ledger-empty empty-line">No folders yet.</p>
+        {% endfor %}
+      </div>
+
+      <form method="post" class="new-folder" novalidate>
+        {% csrf_token %}
+        <h2 class="section-label">New folder</h2>
+        <div class="field">
+          <label for="{{ form.name.id_for_label }}">Name</label>
+          {{ form.name }}
+          {% for e in form.name.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+        </div>
+        <div class="field">
+          <label for="{{ form.description.id_for_label }}">Description</label>
+          {{ form.description }}
+        </div>
+        <button class="btn btn-ink btn-block" type="submit">Create folder</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% load filed %}
+<article class="pane pane-overview">
+  <header class="pane-head">
+    <p class="pane-ref mono">{% now "l, d F Y" %}</p>
+    <h2 class="pane-title">The archive</h2>
+  </header>
+
+  <div class="figures">
+    <div><span class="figure" data-count-up="{{ overview.count }}">{{ overview.count }}</span><span class="figure-label">records</span></div>
+    <div><span class="figure">{{ overview.total_size|filesizeformat }}</span><span class="figure-label">on file</span></div>
+    <div><span class="figure" data-count-up="{{ overview.this_week }}">{{ overview.this_week }}</span><span class="figure-label">filed this week</span></div>
+  </div>
+
+  <section class="pane-section">
+    <h3 class="section-label">By folder</h3>
+    {% if overview.breakdown %}
+      <ul class="folder-bars">
+        {% for row in overview.breakdown %}
+          <li style="--i:{{ forloop.counter }}">
+            <div class="fb-line"><span>{{ row.name }}</span><span class="mono muted">{{ row.document_count }} · {{ row.total_size|filesizeformat }}</span></div>
+            <div class="fb-track"><span class="fb-fill" style="--w:{{ row.percent|stringformat:'.1f' }}%"></span></div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty-line small">Nothing on file yet.</p>
+    {% endif %}
+  </section>
+
+  {% if overview.recent %}
+    <section class="pane-section">
+      <h3 class="section-label">Recently filed</h3>
+      <ol class="recent">
+        {% for d in overview.recent %}
+          <li style="--i:{{ forloop.counter }}">
+            <a href="{% url 'document_detail' d.pk %}" data-select-id="{{ d.pk }}">
+              <span class="mono muted">{{ d|record_no }}</span>
+              <span class="recent-title">{{ d.title }}</span>
+              <span class="mono muted">{{ d.uploaded_at|ago }} ago</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ol>
+    </section>
+  {% endif %}
+
+  {% if overview.activity %}
+    <section class="pane-section">
+      <h3 class="section-label">Latest activity</h3>
+      <ol class="timeline timeline-compact">
+        {% for a in overview.activity %}
+          <li>
+            <span class="t-stamp mono" data-tone="{{ a.event|event_tone }}">{{ a.event|event_stamp }}</span>
+            <span class="t-body">
+              <span><span class="mono">{{ a.document_ref }}</span> {{ a.summary }}</span>
+              <span class="mono small muted">{{ a.created_at|ago }} ago · {{ a.actor }}</span>
+            </span>
+          </li>
+        {% endfor %}
+      </ol>
+      <a class="more-link" href="{% url 'activity' %}">Full activity log <svg class="i"><use href="#i-arrow-right"/></svg></a>
+    </section>
+  {% endif %}
+
+  <p class="hint">Select a record, or press <kbd>↓</kbd> to start. <kbd>Space</kbd> previews it, <kbd>Ctrl K</kbd> opens commands, and you can drop files anywhere to file them.</p>
+</article>

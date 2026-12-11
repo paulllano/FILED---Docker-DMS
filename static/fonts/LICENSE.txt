@@ -1,0 +1,9 @@
+Fonts bundled with FILED. (served locally, no external requests):
+
+- Fraunces (variable, roman + italic) - Copyright The Fraunces Project Authors
+- IBM Plex Sans and IBM Plex Mono - Copyright IBM Corp.
+
+Both are licensed under the SIL Open Font License, Version 1.1:
+https://openfontlicense.org
+
+Files were obtained from the Fontsource project (https://fontsource.org).

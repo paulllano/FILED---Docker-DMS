@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Not on file{% endblock %}
+{% block app_class %}app-sheet{% endblock %}
+
+{% block workspace %}
+<section class="sheet-pane">
+  <div class="modal-card sheet-card notfound">
+    <span class="stamp stamp-static">Not on file</span>
+    <h2>There's no record at this address.</h2>
+    <p class="muted">It may have been removed, or the link is mistyped.</p>
+    <div class="modal-actions">
+      <a class="btn btn-ink" href="{% url 'records' %}">Back to all records</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

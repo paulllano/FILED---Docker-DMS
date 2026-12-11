@@ -1,0 +1,23 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local runtime data (in Docker these live in volumes)
+media/
+data/
+staticfiles/
+db.sqlite3
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# The course brief (the instructor's document) stays local
+IT 120 Final Project*.pdf

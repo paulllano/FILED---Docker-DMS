@@ -1,0 +1,133 @@
+{% load filed %}
+<article class="pane pane-doc" data-pane-id="{{ selected.pk }}" {% if selected.is_processing %}data-processing="{% url 'document_pane' selected.pk %}"{% endif %}
+         data-thumb="{{ selected|thumb_url }}">
+  <div class="pane-preview">
+    {% if selected.thumbnail %}
+      <figure class="paper paper-photo {% if selected.kind == 'pdf' %}paper-page{% endif %}">
+        <img src="{{ selected|thumb_url }}" alt="First page of {{ selected.title }}">
+      </figure>
+    {% elif selected.preview_type == "image" %}
+      <figure class="paper paper-photo">
+        <img src="{% url 'document_preview' selected.pk %}" alt="{{ selected.title }}">
+      </figure>
+    {% elif selected.excerpt %}
+      <div class="paper text-card{% if selected.preview_is_long %} has-more{% endif %}" data-kind="{{ selected.kind }}">
+        <span class="file-card-tab mono">{{ selected|record_no }} · {{ selected|ext_label }}</span>
+        <pre class="text-card-body" id="text-card-{{ selected.pk }}" tabindex="-1">{% if selected.preview_is_long %}{{ selected.preview_text }}{% if selected.preview_truncated %}
+
+… the rest is in the file. Download it to read everything.{% endif %}{% else %}{{ selected.excerpt }}{% endif %}</pre>
+        {% if selected.preview_is_long %}
+          <button type="button" class="text-card-more mono" data-text-more aria-expanded="false" aria-controls="text-card-{{ selected.pk }}">See more <span aria-hidden="true">↓</span></button>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="paper file-card" data-kind="{{ selected.kind }}">
+        <span class="file-card-tab mono">{{ selected|record_no }}</span>
+        <span class="file-card-type mono">{{ selected|ext_label }}</span>
+        <span class="file-card-title">{{ selected.title }}</span>
+      </div>
+    {% endif %}
+
+    {% if selected.is_processing %}
+      <span class="stamp stamp-working" title="The worker container is reading this file">Processing<b>in the queue</b></span>
+    {% elif selected.status == "failed" %}
+      <span class="stamp" title="{{ selected.processing_error }}">Unreadable<b>stored as is</b></span>
+    {% elif selected.version > 1 %}
+      <span class="stamp" aria-label="Revision {{ selected.version }}, updated {{ selected.updated_at|date:'j F Y' }}">Rev. {{ selected.version }}<b>{{ selected.updated_at|date:"d M Y" }}</b></span>
+    {% else %}
+      <span class="stamp" aria-label="Filed on {{ selected.uploaded_at|date:'j F Y' }}">Filed<b>{{ selected.uploaded_at|date:"d M Y" }}</b></span>
+    {% endif %}
+  </div>
+
+  <header class="pane-head">
+    <p class="pane-ref mono"><span class="ref-chip">{{ selected|record_no }}</span> {{ selected.category.name|default:"Unfiled" }}{% if selected.page_count %} · {{ selected.page_count }} page{{ selected.page_count|pluralize }}{% endif %}</p>
+    <h2 class="pane-title">{{ selected.title }}</h2>
+    {% if selected.description %}<p class="pane-desc">{{ selected.description|linebreaksbr }}</p>{% endif %}
+  </header>
+
+  <div class="pane-actions">
+    <a class="btn btn-ink btn-cut" href="{% url 'document_download' selected.pk %}"><svg class="i"><use href="#i-download"/></svg>Download</a>
+    {% if selected.preview_type %}
+      <a class="btn" href="{% url 'document_preview' selected.pk %}" target="_blank" rel="noopener" data-quicklook
+         data-url="{% url 'document_preview' selected.pk %}" data-type="{{ selected.preview_type }}" data-title="{{ selected.title }}"
+         data-ref="{{ selected|record_no }}" data-download="{% url 'document_download' selected.pk %}">Preview <kbd>Space</kbd></a>
+    {% endif %}
+    <a class="btn" href="{% url 'document_edit' selected.pk %}">Edit</a>
+    <a class="btn btn-quiet danger" href="{% url 'document_delete' selected.pk %}" data-confirm
+       data-url="{% url 'document_delete' selected.pk %}" data-ref="{{ selected|record_no }}" data-title="Move “{{ selected.title }}” to the trash?"
+       data-message="It leaves the list now. You can restore it from the trash for 30 days, then it is removed for good."
+       data-submit="Move to trash" data-row-id="{{ selected.pk }}">Trash</a>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Record sections" data-tabs>
+    <button type="button" role="tab" class="tab is-active" aria-selected="true" data-tab="details">Details</button>
+    <button type="button" role="tab" class="tab" aria-selected="false" data-tab="history">History <span class="tab-n mono">{{ selected.version }}</span></button>
+    <button type="button" role="tab" class="tab" aria-selected="false" data-tab="activity">Activity <span class="tab-n mono">{{ activity|length }}</span></button>
+  </div>
+
+  <section class="tab-panel is-active" role="tabpanel" data-panel="details">
+    <dl class="details">
+      <dt>File</dt><dd>{{ selected.original_filename }}</dd>
+      <dt>Type</dt><dd class="mono">{{ selected.content_type }}</dd>
+      <dt>Size</dt><dd class="mono">{{ selected.file_size|filesizeformat }}</dd>
+      <dt>Status</dt><dd>
+        {% if selected.is_processing %}<span class="pill pill-working">Waiting for the worker</span>
+        {% elif selected.status == "failed" %}<span class="pill pill-bad">Couldn't read the file</span> <span class="muted small">{{ selected.processing_error }}</span>
+        {% else %}<span class="pill pill-ok">Read</span> <span class="muted small">{% if selected.extracted_text %}{{ selected.extracted_text|wordcount }} words searchable{% else %}no text inside{% endif %}{% if selected.processed_at %} · {{ selected.processed_at|date:"d M, H:i" }}{% endif %}</span>{% endif %}
+      </dd>
+      <dt>Stored at</dt><dd class="mono path">/app/media/{{ selected.file.name }}</dd>
+      <dt>SHA-256</dt><dd class="mono path" title="{{ selected.checksum }}">{{ selected.checksum|default:"not computed yet"|truncatechars:27 }}</dd>
+      <dt>Filed</dt><dd class="mono">{{ selected.uploaded_at|date:"d M Y, H:i" }}</dd>
+      <dt>Updated</dt><dd class="mono">{{ selected.updated_at|date:"d M Y, H:i" }}</dd>
+    </dl>
+  </section>
+
+  <section class="tab-panel" role="tabpanel" data-panel="history">
+    <ol class="versions">
+      <li class="version is-current">
+        <span class="v-no mono">v{{ selected.version }}</span>
+        <span class="v-body">
+          <strong>{{ selected.original_filename }}</strong>
+          <span class="mono small muted">{{ selected.file_size|filesizeformat }} · current file</span>
+        </span>
+        <span class="v-tag mono">Current</span>
+      </li>
+      {% for v in versions %}
+        <li class="version">
+          <span class="v-no mono">v{{ v.number }}</span>
+          <span class="v-body">
+            <strong>{{ v.original_filename }}</strong>
+            <span class="mono small muted">{{ v.file_size|filesizeformat }} · replaced {{ v.replaced_at|date:"d M Y, H:i" }}</span>
+          </span>
+          <span class="v-actions">
+            <a class="btn btn-small btn-quiet" href="{% url 'version_download' selected.pk v.number %}" title="Download version {{ v.number }}"><svg class="i"><use href="#i-download"/></svg></a>
+            <form method="post" action="{% url 'version_restore' selected.pk v.number %}">
+              {% csrf_token %}
+              <button class="btn btn-small" type="submit" title="Make version {{ v.number }} current again (the current file is kept)"><svg class="i"><use href="#i-undo"/></svg>Restore</button>
+            </form>
+          </span>
+        </li>
+      {% empty %}
+        <li class="versions-empty muted small">No earlier versions. Replacing the file (Edit) keeps the old one here.</li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  <section class="tab-panel" role="tabpanel" data-panel="activity">
+    {% if activity %}
+      <ol class="timeline">
+        {% for a in activity %}
+          <li>
+            <span class="t-stamp mono" data-tone="{{ a.event|event_tone }}">{{ a.event|event_stamp }}</span>
+            <span class="t-body">
+              <span>{{ a.summary }}</span>
+              <span class="mono small muted" title="{{ a.created_at|date:'j F Y, H:i:s' }}">{{ a.created_at|ago }} ago · {{ a.actor }}</span>
+            </span>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p class="muted small">Nothing logged yet.</p>
+    {% endif %}
+  </section>
+</article>

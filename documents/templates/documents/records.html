@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% load filed %}
+{% block title %}{% if selected %}{{ selected|record_no }} {{ selected.title }}{% elif query %}“{{ query }}”{% elif current_folder %}{{ current_folder.name }}{% else %}All records{% endif %}{% endblock %}
+
+{% block workspace %}
+<section class="list-pane" aria-label="Record list">
+  <div class="folder-head">
+    <div class="folder-tab" {% if current_folder %}style="--c: {{ current_folder|folder_color }}"{% endif %}>
+      <h1>{% if current_folder %}{{ current_folder.name }}{% else %}All records{% endif %}</h1>
+      <span class="tab-count mono" data-count>{{ documents|length }}</span>
+    </div>
+    {% if query %}
+      <p class="search-note">
+        <span class="search-kicker mono">Search</span>
+        {{ documents|length }} match{{ documents|length|pluralize:"es" }} for <mark>{{ query }}</mark>{% if sort == "relevance" %}, best first{% endif %}
+        · <a href="{% url 'records' %}{% if current_folder %}?folder={{ current_folder.id }}{% endif %}">clear</a>
+      </p>
+    {% endif %}
+  </div>
+
+  <div class="ledger" data-ledger data-folder-id="{{ current_folder.id|default:'' }}" data-folder-name="{{ current_folder.name|default:'All records' }}"
+       data-overview-url="{% url 'overview_pane' %}" data-filtered="{{ filtered|yesno:'1,' }}">
+    <div class="ledger-head">
+      <a class="c-no {% if sort == 'newest' or sort == 'oldest' %}is-sorted{% endif %}"
+         href="{% if sort == 'newest' %}{% querystring sort='oldest' %}{% else %}{% querystring sort='newest' %}{% endif %}">
+        No.{% if sort == 'newest' %} ↓{% elif sort == 'oldest' %} ↑{% endif %}</a>
+      <a class="c-title {% if sort == 'title' or sort == 'relevance' %}is-sorted{% endif %}" href="{% if query and sort != 'relevance' %}{% querystring sort='relevance' %}{% else %}{% querystring sort='title' %}{% endif %}">
+        Title{% if sort == 'title' %} ↓{% elif sort == 'relevance' %} · best match{% endif %}</a>
+      <span class="c-folder">Folder</span>
+      <a class="c-size {% if sort == 'size' %}is-sorted{% endif %}" href="{% querystring sort='size' %}">Size{% if sort == 'size' %} ↓{% endif %}</a>
+      <span class="c-date">Filed</span>
+    </div>
+
+    {% if documents %}
+      <div class="ledger-body" data-ledger-body role="list">
+        <span class="row-marker" aria-hidden="true" data-marker></span>
+        {% for d in documents %}
+          <a class="row{% if selected and selected.pk == d.pk %} is-selected{% endif %}{% if d.is_processing %} is-processing{% endif %}" role="listitem"
+             style="--i: {{ forloop.counter0 }}"
+             href="{% url 'document_detail' d.pk %}{% if querystring %}?{{ querystring }}{% endif %}"
+             data-row data-id="{{ d.pk }}" data-pane="{% url 'document_pane' d.pk %}"
+             data-record="{{ d|record_no }}" data-title="{{ d.title }}"
+             data-search="{{ d.title|lower }} {{ d.description|lower }} {{ d.original_filename|lower }} {{ d.category.name|default:''|lower }} {{ d|record_no|lower }}"
+             data-preview="{% if d.preview_type %}{% url 'document_preview' d.pk %}{% endif %}" data-preview-type="{{ d.preview_type|default:'' }}"
+             data-download="{% url 'document_download' d.pk %}" data-edit="{% url 'document_edit' d.pk %}" data-delete="{% url 'document_delete' d.pk %}">
+            <span class="c-no mono">{{ d|record_no }}</span>
+            <span class="c-title">
+              <span class="mini" data-kind="{{ d.kind }}" data-mini>
+                {% if d.thumbnail %}<img src="{{ d|thumb_url }}" alt="" loading="lazy">{% else %}<b>{{ d|ext_label }}</b>{% endif %}
+              </span>
+              <span class="c-title-text">
+                <strong><span class="c-title-name">{{ d.title }}</span>{% if d.version > 1 %}<span class="rev mono">v{{ d.version }}</span>{% endif %}</strong>
+                {% if d.snippet %}<small class="snippet"><span class="type type-inline" data-kind="{{ d.kind }}">{{ d|ext_label }}</span>{{ d.snippet }}</small>
+                {% else %}<small><span class="type type-inline" data-kind="{{ d.kind }}">{{ d|ext_label }}</span>{{ d.original_filename }}</small>{% endif %}
+              </span>
+            </span>
+            <span class="c-folder">
+              {% if d.category %}<span class="folder-label" style="--c: {{ d.category|folder_color }}">{{ d.category.name }}</span>{% else %}<span class="muted">Unfiled</span>{% endif %}
+            </span>
+            <span class="c-size mono">{{ d.file_size|filesizeformat }}</span>
+            <span class="c-date mono" title="{{ d.uploaded_at|date:'j F Y, H:i' }}">{% if d.is_processing %}<span class="working" title="The worker is reading this file">reading</span>{% else %}{{ d.uploaded_at|date:"d M" }}{% endif %}</span>
+          </a>
+        {% endfor %}
+      </div>
+      <p class="ledger-empty" data-filter-empty hidden>No record on this page matches. Press <kbd>Enter</kbd> to search the whole archive, including the text inside files.</p>
+    {% else %}
+      <div class="ledger-empty">
+        {% if query %}
+          <p class="empty-line">Nothing on file matches “{{ query }}”.</p>
+          <p class="muted">Search covers titles, descriptions, file names, folders and the text inside PDFs and Office files.</p>
+        {% elif current_folder %}
+          <p class="empty-line">Nothing filed under {{ current_folder.name }} yet.</p>
+          <p class="muted">Drop a file anywhere on this page to file it here.</p>
+        {% else %}
+          <p class="empty-line">The archive is empty.</p>
+          <p class="muted">Drop a file anywhere on this page, or use <strong>File a document</strong>.</p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  <p class="key-hints mono" aria-hidden="true">
+    <span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Space</kbd> preview</span><span><kbd>E</kbd> edit</span><span><kbd>Del</kbd> trash</span><span><kbd>Esc</kbd> close</span><span><kbd>Ctrl K</kbd> commands</span>
+  </p>
+</section>
+
+<aside class="doc-pane" data-pane-root aria-live="polite" aria-label="Selected record">
+  {% if selected %}
+    {% include "documents/partials/pane_document.html" %}
+  {% elif overview %}
+    {% include "documents/partials/pane_overview.html" %}
+  {% else %}
+    {% include "documents/partials/pane_empty.html" %}
+  {% endif %}
+</aside>
+{% endblock %}

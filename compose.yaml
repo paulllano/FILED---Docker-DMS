@@ -1,0 +1,95 @@
+# FILED. — multi-container setup (3 services)
+#
+#   Browser --(localhost:8000)--> web    (Django + Gunicorn) --+
+#                                                              +--(backend:5432)--> db (PostgreSQL)
+#                                 worker (same image, reads files, makes thumbnails) --+
+#
+#   web and worker share the media_data volume: web stores uploads, worker reads them.
+#
+# Usage:  cp .env.example .env   then   docker compose up --build -d
+name: docman
+
+services:
+  # -------------------------------------------------------------------------
+  # Service 1: PostgreSQL database
+  # -------------------------------------------------------------------------
+  db:
+    image: postgres:16-alpine
+    container_name: docman_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data   # database files survive container removal
+    networks:
+      - backend
+    healthcheck:                                  # web waits until the DB accepts connections
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # No "ports:" on purpose: the database is only reachable from the other
+    # containers through the internal Compose network, not from the host.
+
+  # -------------------------------------------------------------------------
+  # Service 2: Django web application (built from ./Dockerfile)
+  # -------------------------------------------------------------------------
+  web:
+    build: .
+    image: docman-web:latest
+    container_name: docman_web
+    restart: unless-stopped
+    env_file: .env                                # secret key, debug flag, DB credentials
+    environment:
+      POSTGRES_HOST: db                           # service name = hostname on the Compose network
+      POSTGRES_PORT: "5432"
+      RUN_MIGRATIONS: "1"                         # only the web container migrates the database
+    ports:
+      - "${WEB_PORT:-8000}:8000"                  # HOST:CONTAINER
+    volumes:
+      - media_data:/app/media                     # uploaded documents persist here
+    networks:
+      - backend
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:                                  # "healthy" once Django answers and reaches the DB
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+
+  # -------------------------------------------------------------------------
+  # Service 3: background worker (same image, different command)
+  # Extracts text for search and renders thumbnails, off the web request path.
+  # No container_name, so it can be scaled:  docker compose up -d --scale worker=3
+  # -------------------------------------------------------------------------
+  worker:
+    build: .
+    image: docman-web:latest                      # same image as "web" (the build is cached)
+    restart: unless-stopped
+    command: ["python", "manage.py", "run_worker"]
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      RUN_MIGRATIONS: "0"
+    volumes:
+      - media_data:/app/media                     # same volume: reads what web stored
+    networks:
+      - backend
+    depends_on:
+      web:
+        condition: service_healthy                # web has applied the migrations by then
+    stop_grace_period: 20s                        # lets the current job finish on "docker compose stop"
+
+volumes:
+  postgres_data:
+  media_data:
+
+networks:
+  backend:
+    driver: bridge

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load filed %}
+{% block title %}Activity log{% endblock %}
+{% block app_class %}app-sheet{% endblock %}
+
+{% block workspace %}
+<section class="sheet-pane">
+  <div class="sheet sheet-wide">
+    <p class="pane-ref mono">Activity · last {{ activity|length }} event{{ activity|length|pluralize }}</p>
+    <h1 class="sheet-title">Activity log</h1>
+    <p class="sheet-lead">Every change is published as an event. The activity logger, one of the event's observers, writes it here. The worker's own work appears under its container name.</p>
+
+    {% if activity %}
+      <ol class="timeline timeline-page">
+        {% regroup activity by created_at|date:"Y-m-d" as days %}
+        {% for day in days %}
+          <li class="t-day"><span class="section-label">{{ day.list.0.created_at|date:"l, d F Y" }}</span></li>
+          {% for a in day.list %}
+            <li style="--i: {{ forloop.counter0 }}">
+              <span class="t-time mono">{{ a.created_at|date:"H:i" }}</span>
+              <span class="t-stamp mono" data-tone="{{ a.event|event_tone }}">{{ a.event|event_stamp }}</span>
+              <span class="t-body">
+                <span>
+                  {% if a.document_id %}<a class="t-ref mono" href="{% url 'document_detail' a.document_id %}">{{ a.document_ref }}</a>{% else %}<span class="t-ref mono">{{ a.document_ref }}</span>{% endif %}
+                  <strong>{{ a.document_title }}</strong>, {{ a.summary|lower|slice:":1" }}{{ a.summary|slice:"1:" }}
+                </span>
+                <span class="mono small muted">{{ a.actor }} · <span class="muted">{{ a.event }}</span></span>
+              </span>
+            </li>
+          {% endfor %}
+        {% endfor %}
+      </ol>
+    {% else %}
+      <div class="ledger-empty"><p class="empty-line">Nothing has happened yet.</p><p class="muted">File a document and it will show up here.</p></div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

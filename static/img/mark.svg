@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- FILED. mark: an ink tile with a cut corner, a paper "F" and a stamp-red full stop -->
+  <path d="M2 2h21l7 7v21H2z" fill="#1A1A1A"/>
+  <path d="M8 8h13v4h-8.5v3.5H19v4h-6.5V25H8z" fill="#F4F1EA"/>
+  <path d="M20 20.5h4.5V25H20z" fill="#C2410C"/>
+</svg>
