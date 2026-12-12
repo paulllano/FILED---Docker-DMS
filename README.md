@@ -32,7 +32,7 @@
 
 | Record | Member | Desk |
 |:--|:--|:--|
-| `FL-0001` | **Marriane B. Barbin** | Backend: repositories, services, observers, worker, tests |
+| `FL-0001` | **Marianne B. Barbin** | Backend: repositories, services, observers, worker, tests |
 | `FL-0002` | **Paul Matthew F. Llano** | Frontend: the records-office interface, CSS, JavaScript, motion |
 | `FL-0003` | **Jurls Earl Miguel B. Velasco** | Docker & PostgreSQL: Dockerfile, Compose, volumes, full-text search |
 
